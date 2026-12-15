@@ -18,7 +18,17 @@ const $=s=>document.querySelector(s);
 const app=$('#app');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const COLORS=['#FF6F61','#2BB3A3','#7B6CF6','#FF9F43','#3D8BFD','#E8569B'];
-function say(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=.88;u.pitch=1.15;u.lang='en-US';speechSynthesis.speak(u)}catch(e){}}
+/* voice: prefer a bright female voice, raised pitch; grown-ups can change it */
+let VOICES=[];
+function loadVoices(){try{VOICES=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang))}catch(e){}}
+try{loadVoices();speechSynthesis.onvoiceschanged=loadVoices}catch(e){}
+const PREF=[/google us english/i,/samantha/i,/jenny/i,/aria/i,/ava/i,/zira/i,/female/i,/google uk english female/i,/chrome ?os us english/i];
+function pickVoice(){
+ if(S.voice){const v=VOICES.find(v=>v.name===S.voice);if(v)return v}
+ for(const p of PREF){const v=VOICES.find(x=>p.test(x.name));if(v)return v}
+ return VOICES.find(v=>v.lang==='en-US')||VOICES[0]||null;
+}
+function say(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);const v=pickVoice();if(v)u.voice=v;u.lang=v?v.lang:'en-US';u.pitch=S.pitch||1.45;u.rate=S.rate||.95;speechSynthesis.speak(u)}catch(e){}}
 let kid=null,game=null,view='pick',gateAns=0,drag=null;
 const K=()=>S.kids.find(k=>k.id===kid);
 const reader=k=>k.grade!=='PK';
@@ -257,13 +267,17 @@ function parentScreen(msg){
   <div class="row"><button class="btn" data-act="gift" data-id="${k.id}">Give a bonus story</button><button class="btn warn" data-act="reset" data-id="${k.id}">Reset progress</button>${S.kids.length>1?`<button class="btn warn" data-act="del" data-id="${k.id}">Remove child</button>`:''}</div>`).join('')}
  ${S.kids.length<8?'<div class="row" style="margin-top:18px"><button class="btn" data-act="addkid">+ Add a child</button></div>':''}
  <p class="note">Changing a grade restarts that child's game levels at the new grade's challenge level. Games for grades 3 to 6 arrive in upcoming updates.</p>
+ <h3>Voice</h3><p>Pick the voice that reads to the kids. Voices come from this Chromebook.</p>
+ <div class="fld"><div><label for="vv">Voice</label><select id="vv"><option value="">Automatic (cutest available)</option>${VOICES.map(v=>`<option value="${esc(v.name)}" ${v.name===S.voice?'selected':''}>${esc(v.name)}</option>`).join('')}</select></div>
+ <div><label for="vp">Cuteness (pitch)</label><input id="vp" type="range" min="1" max="2" step="0.05" value="${S.pitch||1.45}"><label for="vr">Speed</label><input id="vr" type="range" min="0.7" max="1.2" step="0.05" value="${S.rate||.95}"></div></div>
+ <div class="row"><button class="btn" data-act="vtest">Test the voice</button></div>
  <h3>Stories per day</h3><p>How many earned stories can be read each day. Kids keep earning more by finishing games.</p>
  <div class="step"><button data-act="lim" data-d="-1" aria-label="Fewer">−</button><b id="lim">${S.storyLimit}</b><button data-act="lim" data-d="1" aria-label="More">+</button></div>
  <div class="row" style="margin-top:22px"><button class="btn main" data-act="saveset">Save and exit</button></div>
  <p class="note" id="msg">${esc(msg||'')}</p>
  </div>`;
 }
-function readForm(){S.kids.forEach((k,i)=>{const n=$('#n'+i);if(!n)return;k.name=(n.value.trim()||k.name).slice(0,20);const g=$('#g'+i).value;if(g!==k.grade){k.grade=g;k.skills={}}k.guide=$('#u'+i).value})}
+function readForm(){const vv=$('#vv');if(vv){S.voice=vv.value;S.pitch=+$('#vp').value;S.rate=+$('#vr').value}S.kids.forEach((k,i)=>{const n=$('#n'+i);if(!n)return;k.name=(n.value.trim()||k.name).slice(0,20);const g=$('#g'+i).value;if(g!==k.grade){k.grade=g;k.skills={}}k.guide=$('#u'+i).value})}
 
 /* ---------- events ---------- */
 let resetArm=null;
@@ -294,6 +308,7 @@ document.addEventListener('click',e=>{
   const k=S.kids.find(k=>k.id===t.dataset.id);Object.assign(k,{stars:0,plush:[],tickets:0,skills:{}});resetArm=null;save();parentScreen(`${k.name}'s progress was reset.`);
  }
  else if(act==='saveset'){readForm();save();pickScreen()}
+ else if(act==='vtest'){readForm();save();say('Hi friend! Can you find the letter B? Yay, you did it, superstar!')}
  else if(act==='addkid'){readForm();S.kids.push(newKid('New learner','K','biscuit'));save();parentScreen('Added. Set their name, grade and guide above.')}
  else if(act==='del'){readForm();
   if(resetArm!=='del'+t.dataset.id){resetArm='del'+t.dataset.id;parentScreen();app.querySelector(`[data-act=del][data-id=${t.dataset.id}]`).textContent='Tap again to remove';return}
