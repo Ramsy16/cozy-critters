@@ -149,13 +149,15 @@ function qScreen(){
  if(q.timed){game.t0=Date.now();app.querySelector('.stage').insertAdjacentHTML('afterbegin','<div class="timer"><i></i></div>')}
  setTimeout(()=>say(q.say),250);
 }
+const CHEERS=['Great job!','You got it!','Correct!','Amazing!','Nice!','Perfect!','Hooray!','Got it!','Yes!'];let lastCheer='';
+function cheer(){let c;do{c=pick(CHEERS)}while(c===lastCheer);return lastCheer=c}
 function right(){
  const k=K(),sk=skill(k,game.id);game.lock=true;
  let up=false,zip=false;
  if(game.q.timed&&game.wrong===0&&Date.now()-game.t0<4000){k.stars++;zip=true}
  if(game.wrong===0){k.stars++;sk.run++;if(sk.run>=3&&sk.lvl<GAMES[game.id].max){sk.lvl++;sk.run=0;up=true}}
  save();chrome($('#ttl').textContent,true,true);
- say((zip?'Lightning fast! ':'')+game.q.good+(up?' Level up!':''));buddy(up?'Level up!':zip?'Lightning fast!':pick(['Yes!','Great job!','You got it!','Amazing!']));
+ const ch=cheer(),good=game.q.good.replace(/^Yes!/,ch);say((zip?'Lightning fast! ':'')+good+(up?' Level up!':''));buddy(up?'Level up!':zip?'Lightning fast!':ch);
  if(up)toast(`Level ${sk.lvl}!`);
  setTimeout(()=>next(),up?2000:game.q.timed?700:1400);
 }
