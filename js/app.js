@@ -1,0 +1,295 @@
+/* Cozy Critters app: profiles, game flow, rewards, grown-up settings */
+{
+/* ---------- saved data ---------- */
+const KEY='cozycritters.v1';
+const fresh=()=>({kids:[
+  {id:'big',name:'Big Sister',age:5,avatar:'bunny',stars:0,plush:[],tickets:0,skills:{}},
+  {id:'little',name:'Little Sister',age:2,avatar:'bear',stars:0,plush:[],tickets:0,skills:{}}],storyLimit:2});
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))||fresh()}catch(e){S=fresh()}
+S.kids.forEach(k=>{k.skills=k.skills||{}});
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const app=$('#app');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const COLORS=['#FF6F61','#2BB3A3','#7B6CF6','#FF9F43','#3D8BFD','#E8569B'];
+function say(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=.88;u.pitch=1.15;u.lang='en-US';speechSynthesis.speak(u)}catch(e){}}
+let kid=null,game=null,view='pick',gateAns=0,drag=null;
+const K=()=>S.kids.find(k=>k.id===kid);
+const reader=k=>k.age>=4;
+const skill=(k,g)=>k.skills[g]||(k.skills[g]={lvl:1,run:0});
+function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),2200)}
+
+function chrome(title,back,stars){
+ $('#ttl').textContent=title;
+ $('#back').classList.toggle('hide',!back);
+ const st=$('#stars');st.classList.toggle('hide',!stars);
+ if(stars)st.innerHTML=STAR+`<span>${K().stars}</span>`;
+}
+
+/* ---------- screens ---------- */
+function pickScreen(){
+ view='pick';kid=null;chrome('Cozy Critters',false,false);
+ app.innerHTML=`<p class="who">Who's learning today?</p>
+ <div class="kids">${S.kids.map(k=>`<button class="kid" data-act="kid" data-id="${k.id}">${plushSVG(P[k.avatar])}<b>${esc(k.name)}</b><small>${k.plush.length} friends on the shelf</small></button>`).join('')}</div>
+ <button class="grown" data-act="gate">Grown-ups</button>`;
+}
+
+const TILE={
+ word:{g:'cat',s:'Read it, find it',col:'#FF6F61'},
+ phon:{g:'sh',s:'Phonics',col:'#2BB3A3'},
+ sight:{g:'the',s:'Words to know',col:'#E8569B'},
+ read:{g:'Hi!',s:'Read and answer',col:'#3D8BFD'},
+ say:{g:MIC,s:'Read out loud',col:'#00A884'},
+ math:{g:'1+2',s:'Math',col:'#FF9F43'},
+ pat:{g:PATS,s:'What comes next?',col:'#7B6CF6'},
+ let:{g:'Aa',s:'ABCs',col:'#FF6F61'},
+ puz:{g:PUZ,s:'Drag and fit',col:'#2BB3A3'},
+ cnt:{g:'123',s:'Count with me',col:'#3D8BFD'},
+ shp:{g:SHAPES,s:'Find it',col:'#E8569B'}
+};
+function homeScreen(){
+ view='home';const k=K();chrome(k.name,true,true);
+ const left=k.tickets;
+ const games=(reader(k)?BIG_GAMES:LITTLE_GAMES).map(id=>`<button class="tile" style="background:${TILE[id].col}" data-act="play" data-g="${id}" data-say="${GAMES[id].name}">
+   <span class="tag">Level ${skill(k,id).lvl}</span><span class="g">${TILE[id].g}</span><span><b>${GAMES[id].name}</b><br><small>${TILE[id].s}</small></span></button>`).join('');
+ app.innerHTML=`<div class="tiles">${games}
+  <button class="tile" style="background:#7B6CF6" data-act="story"><span class="g">${BOOK}</span><span><b>Story Time</b><br><small>${left} ${left===1?'story':'stories'} ready</small></span></button>
+  <button class="tile" style="background:#FF9F43" data-act="shelf"><span class="g">${SHELF}</span><span><b>My Shelf</b><br><small>${k.plush.length} of ${PLUSH.length} friends</small></span></button></div>`;
+}
+
+/* ---------- playing a game ---------- */
+function startGame(id){
+ game={id,i:0,n:GAMES[id].puzzle?3:6,seen:new Set()};
+ next(true);
+}
+function next(first){
+ if(!first)game.i++;
+ if(game.i>=game.n)return winScreen();
+ game.wrong=0;game.lock=false;game.count=0;
+ if(GAMES[game.id].puzzle)return puzzleScreen();
+ const lvl=skill(K(),game.id).lvl;let q;
+ for(let t=0;t<12;t++){q=GAMES[game.id].gen(lvl);if(!game.seen.has(q.key))break}
+ game.seen.add(q.key);game.q=q;
+ q.kind==='say'?sayScreen():qScreen();
+}
+function topRow(){
+ const lvl=skill(K(),game.id).lvl;
+ return `<div class="top"><div class="prog">${Array.from({length:game.n},(_,j)=>`<i class="${j<game.i?'on':''}"></i>`).join('')}</div><span class="lvl">Level ${lvl}</span></div>`;
+}
+function qScreen(){
+ view='play';chrome(GAMES[game.id].name,true,true);
+ const q=game.q,cols=shuffle(COLORS),n=q.cols||q.opts.length;
+ app.innerHTML=`<div class="stage">${topRow()}
+  <div class="ask"><button class="round" data-act="hear" aria-label="Hear it again">${SPK}</button><span>${q.head}</span></div>
+  ${q.vis||''}
+  <div class="opts ${n===4?'c4':n===2?'c2':''}">${q.opts.map((o,j)=>`<button class="opt ${q.ocls||''}" style="background:${cols[j%cols.length]}" data-act="ans" data-v="${esc(o.v)}">${o.h}</button>`).join('')}</div>
+ </div>`;
+ setTimeout(()=>say(q.say),250);
+}
+function right(){
+ const k=K(),sk=skill(k,game.id);game.lock=true;
+ let up=false;
+ if(game.wrong===0){k.stars++;sk.run++;if(sk.run>=3&&sk.lvl<GAMES[game.id].max){sk.lvl++;sk.run=0;up=true}}
+ save();chrome($('#ttl').textContent,true,true);
+ say(game.q.good+(up?' Level up!':''));
+ if(up)toast(`Level ${sk.lvl}!`);
+ setTimeout(()=>next(),up?2000:1400);
+}
+function missed(){
+ const sk=skill(K(),game.id);sk.run=0;
+ if(sk.lvl>1)sk.lvl--;save();
+}
+function answer(btn){
+ const q=game.q;if(game.lock)return;
+ if(btn.dataset.v!==q.ans){
+  game.wrong++;btn.classList.remove('no');void btn.offsetWidth;btn.classList.add('no');btn.disabled=true;
+  if(game.wrong>=2){
+   game.lock=true;missed();
+   const c=app.querySelector(`.opt[data-v="${CSS.escape(q.ans)}"]`);c&&c.classList.add('yes');
+   say(`Here it is. ${c?c.textContent.trim()||'':''}`.trim()+'. Let\'s keep going!');
+   setTimeout(()=>next(),2600);
+  }else say(pick(['Almost! Try again.','Oops, try another one.','So close! Try again.']));
+  return;
+ }
+ btn.classList.add('yes');right();
+}
+
+/* --- Say It: read a word into the mic --- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null;
+function sayScreen(msg){
+ view='play';chrome(GAMES[game.id].name,true,true);
+ const q=game.q,help=game.wrong>=2||!SR||game.noMic;
+ app.innerHTML=`<div class="stage">${topRow()}
+  <div class="ask"><button class="round" data-act="hear" aria-label="Hear the instructions">${SPK}</button><span>Read this word out loud</span></div>
+  <div class="say">${esc(q.word)}</div>
+  ${SR&&!game.noMic?`<button class="mic" data-act="mic" aria-label="Start listening">${MIC}</button>`:''}
+  <div class="row" style="justify-content:center">${help?`<button class="go alt" data-act="hearword">Hear it</button><button class="go" data-act="saidit">I said it!</button>`:''}</div>
+  <p class="hint" id="hint">${esc(msg||(SR&&!game.noMic?'Tap the red button, then say the word.':'Read it to a grown-up, then tap "I said it!"'))}</p>
+ </div>`;
+ if(!msg)setTimeout(()=>say(q.say),250);
+}
+const lev=(a,b)=>{const d=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1;j<=b.length;j++)d[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length]};
+const SOUNDS={to:['two','too'],the:['da','duh','thuh'],here:['hear'],there:['their',"they're"],red:['read'],one:['won'],ten:['10'],queen:['quinn']};
+function heard(alts,w){
+ const ok=[w,...(SOUNDS[w]||[])];
+ return alts.some(a=>a.split(/\s+/).some(x=>ok.includes(x)||(w.length>=4&&lev(x,w)<=1)));
+}
+function listen(btn){
+ if(game.lock||rec)return;
+ try{speechSynthesis.cancel()}catch(e){}
+ try{rec=new SR()}catch(e){game.noMic=true;return sayScreen()}
+ rec.lang='en-US';rec.maxAlternatives=5;rec.interimResults=false;
+ btn.classList.add('live');$('#hint').textContent='Listening…';
+ let got=false;
+ rec.onresult=e=>{got=true;const alts=[...e.results[0]].map(a=>a.transcript.toLowerCase().replace(/[^a-z' ]/g,'').trim());
+  if(heard(alts,game.q.word)){$('#hint').textContent='I heard you!';right()}
+  else{game.wrong++;if(game.wrong===2)missed();sayScreen(game.wrong>=2?'Good try! Tap "Hear it" for help.':'Hmm, let\'s try that again.');say(game.wrong>=2?'Good try! You can hear it, then say it again.':'Let\'s try that again.')}};
+ rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'||e.error==='network'){game.noMic=true;sayScreen(e.error==='network'?'The mic needs the internet. Read it to a grown-up instead.':'The mic is turned off. Read it to a grown-up instead.')}};
+ rec.onend=()=>{rec=null;btn.classList.remove('live');if(!got&&!game.lock&&!game.noMic){const h=$('#hint');if(h)h.textContent='I didn\'t hear anything. Tap the button and try again.'}};
+ rec.start();
+}
+
+/* --- Puzzles: drag pieces onto the picture --- */
+const GRID=[[2,1],[2,2],[3,2],[3,3]];
+function puzzleScreen(){
+ view='play';chrome('Puzzles',true,true);
+ const k=K(),[c,r]=GRID[skill(k,'puz').lvl-1],p=pick(PLUSH.filter(x=>x.id!==game.last));game.last=p.id;game.p=p;game.left=c*r;
+ const svg=plushSVG(p),W=100/c,H=114/r;
+ const pieces=shuffle(Array.from({length:c*r},(_,i)=>i));
+ app.innerHTML=`<div class="stage">${topRow()}
+  <div class="ask"><button class="round" data-act="hear" aria-label="Hear it again">${SPK}</button><span>Build the picture</span></div>
+  <div class="pz"><div class="board" id="board" style="grid-template-columns:repeat(${c},1fr);grid-template-rows:repeat(${r},1fr)"><div class="ghost">${svg.replace('viewBox="0 -4 100 114"','viewBox="0 -4 100 114" preserveAspectRatio="none"')}</div>
+   ${Array.from({length:c*r},(_,i)=>`<div class="cell" data-i="${i}"></div>`).join('')}</div>
+  <div class="tray" id="tray">${pieces.map(i=>{const x=(i%c)*W,y=-4+(i/c|0)*H;return `<div class="pc" data-i="${i}">${svg.replace('viewBox="0 -4 100 114"',`viewBox="${x} ${y} ${W} ${H}" preserveAspectRatio="none"`)}</div>`}).join('')}</div></div>
+ </div>`;
+ const b=$('#board').getBoundingClientRect(),cw=b.width/c,ch=b.height/r;
+ app.querySelectorAll('.pc').forEach(e=>{e.style.width=cw+'px';e.style.height=ch+'px'});
+ game.q={say:`Drag the pieces to build ${p.name}.`};
+ setTimeout(()=>say(game.q.say),250);
+}
+app.addEventListener('pointerdown',e=>{
+ const pc=e.target.closest('.pc:not(.done)');if(!pc)return;
+ e.preventDefault();const r=pc.getBoundingClientRect();
+ drag={pc,dx:e.clientX-r.left,dy:e.clientY-r.top,w:r.width,h:r.height};
+ pc.setPointerCapture(e.pointerId);
+ Object.assign(pc.style,{position:'fixed',left:r.left+'px',top:r.top+'px',zIndex:50});pc.classList.add('lift');
+});
+app.addEventListener('pointermove',e=>{if(!drag)return;drag.pc.style.left=(e.clientX-drag.dx)+'px';drag.pc.style.top=(e.clientY-drag.dy)+'px'});
+const endDrag=e=>{
+ if(!drag)return;const {pc,w,h}=drag;drag=null;
+ const r=pc.getBoundingClientRect(),cx=r.left+w/2,cy=r.top+h/2;
+ const cell=[...app.querySelectorAll('.cell')].find(c=>{const b=c.getBoundingClientRect();return cx>=b.left&&cx<=b.right&&cy>=b.top&&cy<=b.bottom});
+ Object.assign(pc.style,{position:'',left:'',top:'',zIndex:''});pc.classList.remove('lift');
+ if(cell&&cell.dataset.i===pc.dataset.i&&!cell.firstChild){
+  pc.style.width='100%';pc.style.height='100%';cell.append(pc);pc.classList.add('done');game.left--;
+  if(game.left===0){game.lock=true;const k=K();k.stars++;save();chrome('Puzzles',true,true);say(`You made ${game.p.name}!`);setTimeout(()=>next(),2200)}
+  else say(pick(['Nice!','Yes!','Good fit!']));
+ }else if(cell)say('Try another spot.');
+};
+app.addEventListener('pointerup',endDrag);app.addEventListener('pointercancel',endDrag);
+
+/* ---------- rewards ---------- */
+function winScreen(){
+ view='win';const k=K();
+ if(GAMES[game.id].puzzle){const sk=skill(k,'puz');if(sk.lvl<GAMES.puz.max){sk.lvl++;toast(`Level ${sk.lvl}!`)}}
+ const left=PLUSH.filter(p=>!k.plush.includes(p.id));
+ const got=left.length?pick(left):null;
+ if(got)k.plush.push(got.id);else k.stars+=5;
+ k.tickets++;save();chrome('Hooray!',true,true);
+ app.innerHTML=`<div class="win">
+  <h2>${got?'A new friend!':'Super star!'}</h2>
+  <div class="big">${plushSVG(got||P[k.avatar])}</div>
+  <p>${got?esc(got.name)+' is going on your shelf.':'Your shelf is full! Here are 5 bonus stars.'}<br>You earned 1 more story too!</p>
+  <button class="go" data-act="shelf" data-new="${got?got.id:''}">See my shelf</button><button class="go alt" data-act="play" data-g="${game.id}">Play again</button>
+ </div>`;
+ confetti();say(got?`Hooray! You got ${got.name}! And one more story!`:'Hooray! Five bonus stars!');
+}
+function confetti(){
+ const c=$('#conf');c.innerHTML=Array.from({length:60},()=>`<i style="left:${Math.random()*100}%;background:${pick([...COLORS,'#FFC93C'])};animation-delay:${Math.random()*.8}s;animation-duration:${2+Math.random()*1.5}s"></i>`).join('');
+ setTimeout(()=>c.innerHTML='',4000);
+}
+function shelfScreen(newId){
+ view='shelf';const k=K();chrome('My Shelf',true,true);
+ app.innerHTML=`<div class="shelf"><h2>${esc(k.name)}'s friends</h2><p>Finish a game to bring home a new stuffed animal.</p>
+ <div class="rows">${PLUSH.map(p=>{const has=k.plush.includes(p.id);return `<button class="slot ${has?'':'lock'} ${p.id===newId?'new':''}" style="background:none" data-act="${has?'hug':'mystery'}" data-id="${p.id}">${plushSVG(p)}<span>${has?esc(p.name):'?'}</span></button>`}).join('')}</div></div>`;
+}
+function storyTap(){
+ const k=K();
+ say(k.tickets>0?`You have ${k.tickets} ${k.tickets===1?'story':'stories'} saved. Story time is almost ready!`:'Play a game to earn a story!');
+}
+
+/* ---------- grown-ups ---------- */
+function gateScreen(){
+ view='gate';chrome('Grown-ups',true,false);
+ const a=6+(Math.random()*4|0),b=6+(Math.random()*4|0);gateAns=a*b;
+ const opts=shuffle([...new Set([gateAns,gateAns+a,gateAns-b,gateAns+1])]);
+ app.innerHTML=`<div class="panel"><h2>Grown-ups only</h2><p>Answer to open settings.</p>
+ <p style="font-size:34px;color:var(--ink);margin-top:14px">${a} × ${b} = ?</p>
+ <div class="gate">${opts.map(o=>`<button data-act="gateans" data-v="${o}">${o}</button>`).join('')}</div></div>`;
+}
+function parentScreen(msg){
+ view='parent';chrome('Grown-ups',true,false);
+ app.innerHTML=`<div class="panel"><h2>Settings</h2><p>Saved on this Chromebook only.</p>
+ ${S.kids.map((k,i)=>`<h3>${i?'Younger':'Older'} child</h3>
+  <div class="fld"><div><label for="n${i}">Name</label><input id="n${i}" value="${esc(k.name)}" maxlength="20"></div>
+  <div><label for="a${i}">Profile buddy</label><select id="a${i}">${PLUSH.map(p=>`<option value="${p.id}" ${p.id===k.avatar?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div>
+  <div><label for="g${i}">Games</label><select id="g${i}"><option value="5" ${reader(k)?'selected':''}>Reader (reading and math)</option><option value="2" ${!reader(k)?'selected':''}>Pre-reader (letters, puzzles, spoken help)</option></select></div>
+  <div><label>Progress</label><p style="margin:10px 0 0">${k.stars} stars, ${k.plush.length} friends, ${k.tickets} stories saved</p></div></div>
+  <label>Game levels (they also move up and down on their own)</label>
+  <div class="levels">${(reader(k)?BIG_GAMES:LITTLE_GAMES).map(g=>`<div class="step"><span>${GAMES[g].name}</span><span style="display:flex;gap:6px;align-items:center"><button data-act="plv" data-id="${k.id}" data-g="${g}" data-d="-1" aria-label="Lower">−</button><b>${skill(k,g).lvl}</b><button data-act="plv" data-id="${k.id}" data-g="${g}" data-d="1" aria-label="Higher">+</button></span></div>`).join('')}</div>
+  <div class="row"><button class="btn" data-act="gift" data-id="${k.id}">Give a bonus story</button><button class="btn warn" data-act="reset" data-id="${k.id}">Reset progress</button></div>`).join('')}
+ <h3>Stories per day</h3><p>How many earned stories can be read each day. Kids keep earning more by finishing games.</p>
+ <div class="step"><button data-act="lim" data-d="-1" aria-label="Fewer">−</button><b id="lim">${S.storyLimit}</b><button data-act="lim" data-d="1" aria-label="More">+</button></div>
+ <div class="row" style="margin-top:22px"><button class="btn main" data-act="saveset">Save and exit</button></div>
+ <p class="note" id="msg">${esc(msg||'')}</p>
+ </div>`;
+}
+function readForm(){S.kids.forEach((k,i)=>{const n=$('#n'+i);if(!n)return;k.name=(n.value.trim()||k.name).slice(0,20);k.avatar=$('#a'+i).value;k.age=+$('#g'+i).value})}
+
+/* ---------- events ---------- */
+let resetArm=null;
+document.addEventListener('click',e=>{
+ const t=e.target.closest('[data-act]');if(!t)return;
+ const act=t.dataset.act;
+ if(act==='kid'){kid=t.dataset.id;say(`Hi ${K().name}!`);homeScreen()}
+ else if(act==='play')startGame(t.dataset.g);
+ else if(act==='hear')say(game.q.say);
+ else if(act==='ans')answer(t);
+ else if(act==='w'){t.classList.add('on');setTimeout(()=>t.classList.remove('on'),600);say(t.textContent.replace(/[^A-Za-z']/g,''))}
+ else if(act==='cnt'){if(!t.classList.contains('done')){game.count++;t.dataset.n=game.count;t.classList.add('done');say(String(game.count))}}
+ else if(act==='mic')listen(t);
+ else if(act==='hearword')say(game.q.word);
+ else if(act==='saidit'){if(!game.lock){game.wrong=Math.max(game.wrong,1);right()}}
+ else if(act==='shelf')shelfScreen(t.dataset.new);
+ else if(act==='story')storyTap();
+ else if(act==='hug')say(`${P[t.dataset.id].name} says hi!`);
+ else if(act==='mystery')say('Who could this be? Play a game to find out!');
+ else if(act==='gate')gateScreen();
+ else if(act==='gateans'){+t.dataset.v===gateAns?parentScreen():gateScreen()}
+ else if(act==='lim'){S.storyLimit=Math.max(0,Math.min(9,S.storyLimit+ +t.dataset.d));$('#lim').textContent=S.storyLimit;save()}
+ else if(act==='plv'){readForm();const k=S.kids.find(k=>k.id===t.dataset.id),sk=skill(k,t.dataset.g);sk.lvl=Math.max(1,Math.min(GAMES[t.dataset.g].max,sk.lvl+ +t.dataset.d));sk.run=0;save();parentScreen()}
+ else if(act==='gift'){readForm();S.kids.find(k=>k.id===t.dataset.id).tickets++;save();parentScreen('Bonus story added.')}
+ else if(act==='reset'){
+  readForm();
+  if(resetArm!==t.dataset.id){resetArm=t.dataset.id;save();parentScreen();const b=app.querySelector(`[data-act=reset][data-id=${t.dataset.id}]`);b.textContent='Tap again to erase stars, friends, stories and levels';return}
+  const k=S.kids.find(k=>k.id===t.dataset.id);Object.assign(k,{stars:0,plush:[],tickets:0,skills:{}});resetArm=null;save();parentScreen(`${k.name}'s progress was reset.`);
+ }
+ else if(act==='saveset'){readForm();save();pickScreen()}
+ if(act!=='reset')resetArm=null;
+});
+$('#back').addEventListener('click',()=>{
+ try{speechSynthesis.cancel()}catch(e){}
+ if(rec){try{rec.abort()}catch(e){}rec=null}
+ if(['play','win','shelf'].includes(view))homeScreen();
+ else pickScreen();
+});
+
+/* offline install support (works once hosted; ignored in previews) */
+try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+
+pickScreen();
+}

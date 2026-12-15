@@ -1,0 +1,166 @@
+/* Cozy Critters learning content and question makers.
+   Each game's gen(level) returns one question:
+   {key, say, head, vis, opts:[{v,h}], ans, ocls, cols, good, reveal} */
+
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const pick=a=>a[Math.random()*a.length|0];
+const rnd=(a,b)=>a+(Math.random()*(b-a+1)|0);
+const tapWords=t=>t.split(' ').map(w=>`<span class="w" data-act="w">${w}</span>`).join(' ');
+const txt=a=>a.map(x=>({v:String(x),h:String(x)}));
+function numOpts(ans,k=3){
+ const s=new Set([ans]);
+ for(const d of shuffle([1,-1,2,-2,3,10,-10])){if(s.size>=k)break;if(ans+d>=0)s.add(ans+d)}
+ return txt(shuffle([...s]));
+}
+const plural=w=>w==='fish'?'fish':w+'s';
+const group=(w,n,cls='mini')=>`<span class="grp">${Array.from({length:n},()=>`<i class="${cls}">${pic(w)}</i>`).join('')}</span>`;
+
+/* ---------- reading (older child) ---------- */
+const WL={1:['cat','dog','pig','fox','sun','hat','cup','bus','bed','box'],2:['frog','fish','star','tree','cake','moon','ball'],3:['bunny','lion','bear','apple','owl','egg','car'],4:['penguin','elephant','unicorn']};
+const DIS={cat:['cot','cap','bat'],dog:['dig','dot','log'],pig:['big','pin','peg'],fox:['box','fix','fog'],sun:['sum','run','son'],hat:['hot','hit','bat'],cup:['cap','cub','pup'],bus:['bun','bud','buzz'],bed:['bad','bid','red'],box:['bog','bop','fox'],
+ frog:['from','flag','fog'],fish:['dish','fist','wish'],star:['stir','scar','stay'],tree:['three','free','trap'],cake:['lake','cape','coke'],moon:['moan','noon','mood'],ball:['bell','bill','tall'],
+ bunny:['funny','bunk','sunny'],lion:['line','loin','lime'],bear:['pear','beer','bean'],apple:['ample','apply','maple'],owl:['own','bowl','howl'],egg:['leg','beg','edge'],car:['cat','jar','cart'],
+ penguin:['pending','penny','pumpkin'],elephant:['element','elegant','eleven'],unicorn:['uniform','popcorn','unicycle']};
+function genWord(l){
+ const pool=Math.random()<.25&&l>1?WL[l-1]:WL[l];const w=pick(pool);
+ return {key:w,say:'Tap the word that matches the picture.',head:'Which word is this?',vis:`<div class="pic">${pic(w)}</div>`,
+  opts:txt(shuffle([w,...shuffle(DIS[w]).slice(0,l===1?2:3)])),ans:w,ocls:'word',good:`Yes! ${w}!`};
+}
+
+const PH={
+ 1:[['cat','cot','cut'],['pin','pen','pan'],['bug','bag','big'],['hop','hip','hug'],['red','rod','rid'],['sit','sat','set'],['mud','mad','mid'],['log','leg','lag']],
+ 2:[['ship','chip','sip'],['chin','shin','thin'],['shop','chop','top'],['bath','bash','bat'],['wish','with','wit'],['duck','dusk','dug'],['much','mush','mud'],['shed','sled','fed']],
+ 3:[['frog','fog','flog'],['stop','top','spot'],['clap','cap','lap'],['drip','dip','rip'],['swim','slim','skim'],['crab','cab','grab'],['plum','plus','pump'],['snack','stack','sack']],
+ 4:[['cape','cap','cope'],['kite','kit','cute'],['hope','hop','hoop'],['cube','cub','cab'],['tape','tap','type'],['bike','bake','bite'],['rope','robe','rose']],
+ 5:[['rain','ran','rein'],['boat','bat','beat'],['seed','sad','sod'],['coin','cone','corn'],['light','lit','late'],['book','boot','bake'],['play','plan','pray']]
+};
+const GAP={cat:'a',dog:'o',pig:'i',fox:'o',sun:'u',hat:'a',cup:'u',bus:'u',bed:'e',box:'o'};
+function genPhon(l){
+ if(l<=2&&Math.random()<.4){
+  const w=pick(Object.keys(GAP)),v=GAP[w];
+  return {key:'gap'+w,say:`What letter is missing? ${w}.`,head:`What's missing? <b class="hi">${w.replace(v,'_')}</b>`,vis:`<div class="pic sm">${pic(w)}</div>`,
+   opts:txt(shuffle([v,...shuffle('aeiou'.replace(v,'').split('')).slice(0,2)])),ans:v,ocls:'word',good:`Yes! ${w}!`};
+ }
+ const set=pick(PH[l]),t=set[0];
+ return {key:t,say:`Tap the word you hear. ${t}. ${t}.`,head:'Tap the word you hear',opts:txt(shuffle(set)),ans:t,ocls:'word',good:`Yes! ${t}!`};
+}
+
+const SW={1:['the','a','and','is','I','see','can','go','to','we','you','it','in','my','up','me'],
+ 2:['he','she','was','are','said','have','they','this','what','all','on','no','come','look','here','like'],
+ 3:['there','where','then','when','from','could','some','them','were','again','every','know','once','thank','just','going'],
+ 4:['because','very','before','which','many','always','around','found','their','these','those','does','both','write','would','been']};
+function genSight(l){
+ const t=pick(SW[l]);
+ return {key:t,say:`Tap the word: ${t}.`,head:'Tap the word you hear',opts:txt(shuffle([t,...shuffle(SW[l].filter(x=>x!==t)).slice(0,3)])),ans:t,ocls:'word',cols:2,good:`Yes! ${t}!`};
+}
+
+const RA={
+ 1:[['Can a cat run?','yes'],['Can a pig fly?','no'],['Is the sun hot?','yes'],['Is ice hot?','no'],['Can a fish swim?','yes'],['Can a hat sing?','no'],['Do cows say moo?','yes'],['Is a bus small?','no'],['Can you eat a cake?','yes'],['Can a bed run?','no'],['Is a frog green?','yes'],['Do dogs have ten legs?','no'],['Is the sky up?','yes'],['Can a box jump?','no']].map(([q,a])=>({q,a,o:['yes','no']})),
+ 2:[['Sam has a red hat. What color is the hat?','red','blue','green'],['The dog sat on a mat. Where did the dog sit?','on a mat','in a box','on a bus'],['Max has six fish. How many fish does Max have?','six','two','ten'],['Pam can hop and run. What can Pam do?','hop and run','swim and fly','sit and nap'],['The cat is in the box. Where is the cat?','in the box','on the bed','in the tree'],['Ted got wet in the rain. Why is Ted wet?','the rain','the sun','a cake'],['A big pig ate a cake. Who ate the cake?','a pig','a cat','a frog'],['The sun is up. It is day. Is it day or night?','day','night','both'],['Kim has a cup of milk. What is in the cup?','milk','mud','a fish']].map(([q,a,...x])=>({q,a,o:[a,...x]})),
+ 3:[['Pip the pup dug a hole. He hid his bone in it. What did Pip hide?','his bone','his ball','his hat'],['Lily put on her coat and boots. It was snowing. What was the weather?','snowy','sunny','windy'],['The frog sat on a log. Then it jumped into the pond. Where did the frog go?','into the pond','up a tree','under the bed'],['Ben has three red apples and one green apple. How many apples in all?','four','three','one'],['Mom baked a cake with six candles for my birthday. How old am I?','six','five','seven'],['The owl sleeps all day. At night it wakes up to hunt. When is the owl awake?','at night','in the morning','at lunch'],['Zoe planted a seed. She gave it water and sun. What will the seed grow into?','a plant','a rock','a fish'],['The bus was full, so Tom walked to school. How did Tom get to school?','he walked','he took the bus','he flew']].map(([q,a,...x])=>({q,a,o:[a,...x]}))
+};
+function genRead(l){
+ const it=pick(RA[l]);
+ return {key:it.q,say:'Read it, then tap the answer. Tap any word to hear it.',head:'Read it, then tap the answer',vis:`<p class="sent">${tapWords(it.q)}</p>`,
+  opts:txt(l===1?it.o:shuffle(it.o)),ans:it.a,ocls:'word sm',good:'Yes! Great reading!'};
+}
+
+const SAYW={1:['cat','sun','hat','dog','pig','bed','cup','map','red','big','run','ten'],2:['ship','fish','frog','star','stop','chin','duck','clap','swim','shop'],3:['the','said','come','have','what','they','look','here','where','there'],4:['rain','boat','kite','cake','tree','play','light','book','snake','queen']};
+function genSay(l){const w=pick(SAYW[l]);return {key:w,kind:'say',word:w,say:'Read this word out loud. Tap the microphone, then say it.'}}
+
+/* ---------- math (older child) ---------- */
+const THINGS=['apple','star','fish','ball','cake','sun'];
+function genMath(l){
+ if(l===1){const n=rnd(3,10),w=pick(THINGS);
+  return {key:'c'+n+w,say:`How many ${plural(w)}? Tap each one to count.`,head:`How many ${plural(w)}?`,vis:`<div class="objs">${Array.from({length:n},()=>`<button class="obj" data-act="cnt">${pic(w)}</button>`).join('')}</div>`,opts:numOpts(n),ans:String(n),good:`Yes! ${n}!`}}
+ if(l===2){const a=rnd(1,5),b=rnd(1,Math.min(4,10-a)),w=pick(THINGS);
+  return {key:`${a}+${b}`,say:`${a} ${a===1?w:plural(w)} plus ${b} more. How many in all?`,head:`${a} + ${b} = ?`,vis:`<div class="sum">${group(w,a)}<b>+</b>${group(w,b)}</div>`,opts:numOpts(a+b),ans:String(a+b),good:`Yes! ${a+b}!`}}
+ let a,b,op,ans;
+ if(l===3||l===4){const m=l===3?10:20;op=pick(['+','-']);
+  if(op==='+'){a=rnd(1,m-1);b=rnd(1,m-a);ans=a+b}else{a=rnd(2,m);b=rnd(1,a);ans=a-b}}
+ else if(l===5){const c=rnd(6,20);a=rnd(1,c-1);ans=c-a;
+  return {key:`${a}+?=${c}`,say:`${a} plus what makes ${c}?`,head:`${a} + <span class="q">?</span> = ${c}`,opts:numOpts(ans),ans:String(ans),good:`Yes! ${a} plus ${ans} is ${c}!`}}
+ else if(l===6){const n=rnd(11,99),t=n/10|0,o=n%10;
+  const opts=[...new Set([n,o*10+t,n+10,n-10,n+1].filter(x=>x>0&&x<100))].slice(0,3);
+  return {key:'pv'+n,say:'Each tall bar is ten. Each little block is one. What number is this?',head:'What number is this?',
+   vis:`<div class="pv">${'<i class="rod"></i>'.repeat(t)}<span class="ones">${'<i class="cube"></i>'.repeat(o)}</span></div>`,opts:txt(shuffle(opts)),ans:String(n),good:`Yes! ${t} tens and ${o} ones is ${n}!`}}
+ else if(l===7){op=pick(['+','-']);
+  if(op==='+'){const t1=rnd(1,7),t2=rnd(1,8-t1),o1=rnd(0,8),o2=rnd(0,9-o1);a=t1*10+o1;b=t2*10+o2;ans=a+b}
+  else{const t1=rnd(3,9),t2=rnd(1,t1-1),o1=rnd(1,9),o2=rnd(0,o1);a=t1*10+o1;b=t2*10+o2;ans=a-b}}
+ else{op=pick(['+','-']);
+  if(op==='+'){const o1=rnd(3,9),o2=rnd(10-o1,9);a=rnd(1,5)*10+o1;b=rnd(1,3)*10+o2;ans=a+b}
+  else{const o1=rnd(0,7),o2=rnd(o1+1,9);a=rnd(4,9)*10+o1;b=rnd(1,3)*10+o2;ans=a-b}}
+ const word=op==='+'?'plus':'minus';
+ return {key:a+op+b,say:`What is ${a} ${word} ${b}?`,head:`${a} ${op==='+'?'+':'−'} ${b} = ?`,opts:numOpts(ans,l>=6?4:3),ans:String(ans),good:`Yes! ${ans}!`};
+}
+
+function genPat(l){
+ if(l<=3){
+  const tpl=l===1?'AB':l===2?pick(['AAB','ABB']):'ABC';
+  const n=new Set(tpl).size;const ss=shuffle(Object.keys(SHP).slice(0,5)),cs=shuffle(Object.keys(COL));
+  const U=Array.from({length:n},(_,i)=>l===1?['circle',cs[i]]:[ss[i],cs[i]]);
+  if(n<3)U.push(l===1?['circle',cs[3]]:[ss[3],cs[3]]);
+  const total=tpl.length*2+1,seq=Array.from({length:total},(_,i)=>tpl.charCodeAt(i%tpl.length)-65);
+  const ans=seq.pop();
+  return {key:tpl+U.join(),say:'What comes next?',head:'What comes next?',ocls:'card',
+   vis:`<div class="seq">${seq.map(i=>`<i>${shape(...U[i])}</i>`).join('')}<i class="q">?</i></div>`,
+   opts:shuffle(U.map((u,i)=>({v:String(i),h:shape(...u)}))),ans:String(ans),good:'Yes! You found the pattern!'};
+ }
+ let step,s;
+ if(l===4){step=2;s=rnd(1,6)*2}else if(l===5){step=pick([5,10]);s=step*rnd(1,4)}else{step=pick([3,4,-1,-2]);s=step>0?rnd(1,10):rnd(12,20)}
+ const seq=[0,1,2,3].map(i=>s+i*step),ans=s+4*step;
+ return {key:'n'+seq,say:'What number comes next?',head:'What number comes next?',vis:`<div class="seq num">${seq.map(n=>`<i>${n}</i>`).join('')}<i class="q">?</i></div>`,
+  opts:numOpts(ans),ans:String(ans),good:`Yes! ${ans}!`};
+}
+
+/* ---------- younger child ---------- */
+const ABC='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+const FIRST=['sun','hat','cup','bus','bed','box','fish','tree','cake','moon','car','ball','apple','egg','cat','dog','pig','fox','owl','frog','bear','lion'];
+function genLet(l){
+ const t=pick(ABC),others=k=>shuffle(ABC.filter(x=>x!==t)).slice(0,k);
+ if(l===1)return {key:t,say:`Find the letter ${t}.`,head:`Find the letter <b class="hi">${t}</b>`,opts:txt(shuffle([t,...others(2)])),ans:t,good:`Yes! That's ${t}!`};
+ if(l<=3)return {key:t,say:`Find the letter ${t}.`,head:'Find the letter',opts:txt(shuffle([t,...others(l===2?2:3)])),ans:t,cols:l===3?4:3,good:`Yes! That's ${t}!`};
+ if(l<=5){const o=shuffle([t,...others(2)]).map(x=>({v:x,h:x.toLowerCase()}));
+  return l===4?{key:t,say:`Find the little letter ${t}.`,head:'Find the little letter',opts:o,ans:t,good:`Yes! Little ${t}!`}
+   :{key:t,say:`Which little letter goes with big ${t}?`,head:`Find the little letter for <b class="hi">${t}</b>`,opts:o,ans:t,good:`Yes! Big ${t}, little ${t}!`}}
+ const w=pick(FIRST),f=w[0].toUpperCase();
+ return {key:w,say:`${w}. What letter does ${w} start with?`,head:'What letter does it start with?',vis:`<div class="pic sm">${pic(w)}</div>`,
+  opts:txt(shuffle([f,...shuffle(ABC.filter(x=>x!==f)).slice(0,2)])),ans:f,good:`Yes! ${w} starts with ${f}!`};
+}
+
+function genCnt(l){
+ if(l<=3){const n=rnd(1,[3,5,10][l-1]),w=pick(THINGS);
+  const o=new Set([n]);while(o.size<3){const x=rnd(1,Math.max(4,[3,5,10][l-1]));o.add(x)}
+  return {key:n+w,say:`How many ${plural(w)}? Tap each one to count.`,head:'How many?',vis:`<div class="objs">${Array.from({length:n},()=>`<button class="obj" data-act="cnt">${pic(w)}</button>`).join('')}</div>`,
+   opts:txt(shuffle([...o])),ans:String(n),good:`Yes! ${n}!`}}
+ if(l===4){let a=rnd(1,6),b=rnd(1,6);while(a===b)b=rnd(1,6);const w=pick(THINGS);
+  return {key:a+'v'+b,say:'Which side has more?',head:'Which has more?',ocls:'card',opts:[{v:'a',h:group(w,a)},{v:'b',h:group(w,b)}],ans:a>b?'a':'b',good:'Yes! That side has more!'}}
+ const t=rnd(0,10),o=new Set([t]);while(o.size<4)o.add(rnd(0,10));
+ return {key:'n'+t,say:`Tap the number ${t}.`,head:'Find the number',opts:txt(shuffle([...o])),ans:String(t),cols:4,good:`Yes! ${t}!`};
+}
+
+function genShp(l){
+ const basicC=['red','blue','yellow','green'],allC=Object.keys(COL),basicS=['circle','square','triangle'],allS=Object.keys(SHP);
+ if(l===1||l===3){const cs=shuffle(l===1?basicC:allC).slice(0,l===1?3:4),t=cs[0];
+  return {key:t,say:`Tap the ${t} one.`,head:'Tap the color you hear',ocls:'card',cols:cs.length,opts:shuffle(cs).map(c=>({v:c,h:shape('circle',c)})),ans:t,good:`Yes! ${t}!`}}
+ if(l===2||l===4){const ss=shuffle(l===2?basicS:allS).slice(0,l===2?3:4),t=ss[0],c=pick(allC);
+  return {key:t,say:`Tap the ${t}.`,head:'Tap the shape you hear',ocls:'card',cols:ss.length,opts:shuffle(ss).map(s=>({v:s,h:shape(s,l===2?c:pick(allC))})),ans:t,good:`Yes! A ${t}!`}}
+ const s=pick(allS),c=pick(allC),s2=pick(allS.filter(x=>x!==s)),c2=pick(allC.filter(x=>x!==c));
+ const items=[[s,c],[s,c2],[s2,c],[s2,c2]];
+ return {key:s+c,say:`Tap the ${c} ${s}.`,head:'Listen and tap',ocls:'card',cols:4,opts:shuffle(items).map(([a,b])=>({v:a+'-'+b,h:shape(a,b)})),ans:s+'-'+c,good:`Yes! The ${c} ${s}!`};
+}
+
+const GAMES={
+ word:{name:'Word Match',max:4,gen:genWord},
+ phon:{name:'Sound It Out',max:5,gen:genPhon},
+ sight:{name:'Sight Words',max:4,gen:genSight},
+ read:{name:'Read & Answer',max:3,gen:genRead},
+ say:{name:'Say It',max:4,gen:genSay},
+ math:{name:'Number Fun',max:8,gen:genMath},
+ pat:{name:'Patterns',max:6,gen:genPat},
+ let:{name:'Letters',max:6,gen:genLet},
+ puz:{name:'Puzzles',max:4,puzzle:true},
+ cnt:{name:'Counting',max:5,gen:genCnt},
+ shp:{name:'Shapes & Colors',max:5,gen:genShp}
+};
+const BIG_GAMES=['word','phon','sight','read','say','math','pat'],LITTLE_GAMES=['let','puz','cnt','shp'];

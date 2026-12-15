@@ -102,6 +102,59 @@ input,select{width:100%;font:inherit;font-size:18px;padding:10px 12px;border-rad
 @media(max-width:560px){.opts{gap:10px}.fld{grid-template-columns:minmax(0,1fr)}.gate{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
+<style>
+.top{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:8px}
+.prog{margin:0}
+.lvl{background:var(--sun);color:#1d2440;border-radius:16px;padding:2px 12px;font-size:16px}
+.ask .round svg{display:block}
+.hi{color:#FF6F61}
+.opts.c4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.opts.c2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.opt.sm{font-size:clamp(20px,3vw,30px);letter-spacing:0;padding:20px 8px}
+.opt.card{background:light-dark(#f1f5fc,#2f3f6e)!important;box-shadow:0 8px 0 #0002;padding:14px}
+.opt.card svg{width:min(110px,100%);height:auto;display:block;margin:auto}
+.opt.card .grp{justify-content:center}
+.sent{font-size:clamp(26px,4.4vw,40px);line-height:1.5;margin:4px auto 6px;max-width:760px}
+.w{border-radius:10px;padding:0 3px;cursor:pointer}
+.w:active,.w.on{background:#FFE6A8}
+.objs{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:640px;margin:auto}
+.obj{position:relative;background:none;padding:0;width:clamp(70px,9vw,96px)}
+.obj svg{width:100%;height:auto;display:block}
+.obj.done::after{content:attr(data-n);position:absolute;inset:auto 0 -4px auto;background:var(--coral);color:#fff;border-radius:50%;width:28px;height:28px;font-size:17px;display:grid;place-items:center}
+.obj.done svg{opacity:.55}
+.grp{display:inline-flex;flex-wrap:wrap;gap:4px;max-width:240px}
+.mini{width:40px;display:inline-block}.mini svg{width:100%;height:auto}
+.sum{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap}.sum b{font-size:48px}
+.q{font-size:28px;display:inline-grid;place-items:center;min-width:56px;height:56px;border:4px dashed var(--soft);border-radius:14px;color:var(--soft);font-style:normal;vertical-align:middle}
+.seq{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;margin:8px 0}
+.seq i{width:clamp(44px,7vw,64px);font-style:normal}.seq svg{width:100%;height:auto;display:block}
+.seq.num i{font-size:clamp(28px,5vw,44px);background:light-dark(#f1f5fc,#2f3f6e);border-radius:14px;padding:6px 0;width:auto;min-width:64px}
+.seq i.q{height:clamp(44px,7vw,64px)}
+.pv{display:flex;justify-content:center;align-items:flex-end;gap:6px;min-height:160px}
+.rod{width:18px;height:150px;background:repeating-linear-gradient(#3D8BFD 0 14px,#fff 14px 15px);border-radius:3px;box-shadow:0 0 0 2px #1f5fb8 inset}
+.ones{display:grid;grid-template-columns:repeat(2,18px);gap:3px;margin-left:12px}
+.cube{width:18px;height:18px;background:#FF9F43;border-radius:3px;box-shadow:0 0 0 2px #c96d12 inset}
+.say{font-size:clamp(64px,13vw,120px);font-weight:700;letter-spacing:.04em;margin:6px 0 10px}
+.mic{width:120px;height:120px;border-radius:50%;background:var(--coral);color:#fff;box-shadow:0 8px 0 #0003;display:inline-grid;place-items:center}
+.mic svg{width:60px;height:60px}
+.mic.live{animation:pulse 1s infinite}
+@keyframes pulse{50%{transform:scale(1.08);box-shadow:0 0 0 18px #FF6F6133}}
+.hint{color:var(--soft);font-size:18px;min-height:26px;margin:12px 0 0}
+.toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);background:var(--sun);color:#1d2440;border-radius:30px;padding:10px 26px;font-size:24px;box-shadow:0 6px 0 #0003;z-index:60;animation:pop .6s cubic-bezier(.2,1.6,.4,1) both}
+.pz{display:flex;flex-wrap:wrap;gap:20px;justify-content:center;align-items:flex-start;margin-top:8px}
+.board{position:relative;display:grid;width:min(300px,70vw);aspect-ratio:100/114;border-radius:18px;background:light-dark(#f1f5fc,#2f3f6e);overflow:hidden}
+.board .ghost{position:absolute;inset:0;opacity:.18}.board .ghost svg{width:100%;height:100%}
+.cell{position:relative;outline:2px dashed light-dark(#c9d3ea,#4a5c92);outline-offset:-1px}
+.tray{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;max-width:340px;min-height:80px}
+.pc{overflow:hidden;touch-action:none;cursor:grab;filter:drop-shadow(0 4px 3px #0003);background:light-dark(#fff,#33447a);border-radius:6px}
+.pc svg{display:block;width:100%;height:100%}
+.pc.lift{cursor:grabbing;filter:drop-shadow(0 10px 8px #0004)}
+.pc.done{filter:none;background:none;cursor:default;border-radius:0}
+.levels{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px 16px;margin-top:8px}
+.levels .step{justify-content:space-between;background:light-dark(#f6f8fd,#2a3a68);border-radius:14px;padding:6px 10px}
+.levels .step span{font-size:16px}.levels .step b{font-size:20px}.levels .step button{width:40px;height:40px;font-size:22px}
+@media(max-width:560px){.opts.c4,.opts.c2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
 </head>
 <body>
 <header class="bar">
@@ -112,238 +165,8 @@ input,select{width:100%;font:inherit;font-size:18px;padding:10px 12px;border-rad
 <main id="app"><p class="who">Loading…</p></main>
 <div class="conf" id="conf"></div>
 
-<script>
-{
-/* ---------- stuffed animals ---------- */
-const PLUSH=[
- {id:'bear',name:'Benny Bear',c:'#B5835A',a:'#EBCBA5',ears:'round'},
- {id:'bunny',name:'Clover Bunny',c:'#F4B6C8',a:'#FFE6EE',ears:'long'},
- {id:'cat',name:'Mitten Kitty',c:'#9AA5B1',a:'#E9EDF2',ears:'pointy'},
- {id:'dog',name:'Pip Pup',c:'#E0AE78',a:'#F8E3C8',ears:'floppy',d:'#9C6236'},
- {id:'elephant',name:'Ellie Elephant',c:'#A9B8D6',a:'#DDE5F4',ears:'big',face:'trunk'},
- {id:'owl',name:'Hoot Owl',c:'#8C6A4F',a:'#F2D8A7',ears:'tuft',face:'owl'},
- {id:'penguin',name:'Waddles Penguin',c:'#33415C',a:'#F7F7F7',ears:'none',face:'beak'},
- {id:'fox',name:'Ginger Fox',c:'#F08A3C',a:'#FFF1E0',ears:'pointy'},
- {id:'lion',name:'Leo Lion',c:'#F2B84B',a:'#FBE3A8',ears:'round',mane:'#C9762B'},
- {id:'pig',name:'Rosie Pig',c:'#F7A1B5',a:'#FFD3DE',ears:'pointy',face:'pig'},
- {id:'frog',name:'Freddie Frog',c:'#6CC24A',a:'#D3F2BC',ears:'frog',face:'frog'},
- {id:'unicorn',name:'Starla Unicorn',c:'#FBF7FF',a:'#FFD6F2',ears:'pointy',horn:1,mane:'#B59CFF'}
-];
-const P=Object.fromEntries(PLUSH.map(p=>[p.id,p]));
-function plushSVG(p){
- const {c,a}=p,d=p.d||c;
- const ears={
-  round:`<circle cx="29" cy="20" r="11" fill="${c}"/><circle cx="71" cy="20" r="11" fill="${c}"/><circle cx="29" cy="20" r="6" fill="${a}"/><circle cx="71" cy="20" r="6" fill="${a}"/>`,
-  long:`<ellipse cx="39" cy="12" rx="7" ry="19" fill="${c}"/><ellipse cx="61" cy="12" rx="7" ry="19" fill="${c}"/><ellipse cx="39" cy="14" rx="3.5" ry="13" fill="${a}"/><ellipse cx="61" cy="14" rx="3.5" ry="13" fill="${a}"/>`,
-  pointy:`<path d="M27 32L31 5 48 20Z" fill="${c}"/><path d="M73 32L69 5 52 20Z" fill="${c}"/><path d="M31 25L33 12 41 20Z" fill="${a}"/><path d="M69 25L67 12 59 20Z" fill="${a}"/>`,
-  big:`<circle cx="22" cy="40" r="18" fill="${c}"/><circle cx="78" cy="40" r="18" fill="${c}"/><circle cx="22" cy="40" r="11" fill="${a}"/><circle cx="78" cy="40" r="11" fill="${a}"/>`,
-  tuft:`<path d="M30 26L27 7 43 18Z" fill="${c}"/><path d="M70 26L73 7 57 18Z" fill="${c}"/>`,
-  frog:`<circle cx="36" cy="20" r="12" fill="${c}"/><circle cx="64" cy="20" r="12" fill="${c}"/>`,
-  floppy:'',none:''}[p.ears];
- const front=p.ears==='floppy'?`<ellipse cx="27" cy="40" rx="8" ry="17" transform="rotate(18 27 40)" fill="${d}"/><ellipse cx="73" cy="40" rx="8" ry="17" transform="rotate(-18 73 40)" fill="${d}"/>`:'';
- const mane=p.mane&&!p.horn?`<circle cx="50" cy="40" r="32" fill="${p.mane}"/>`:'';
- const horn=p.horn?`<path d="M45 19L50 -2 55 19Z" fill="#FFC93C"/><path d="M47 13h6M48 7h4" stroke="#E0A21B" stroke-width="1.5"/><path d="M50 18c-14 0-20 10-22 22 6-6 10-8 14-8" fill="${p.mane}"/>`:'';
- let eyes=`<circle cx="41" cy="38" r="3.4" fill="#2b2230"/><circle cx="59" cy="38" r="3.4" fill="#2b2230"/><circle cx="42.2" cy="36.8" r="1.1" fill="#fff"/><circle cx="60.2" cy="36.8" r="1.1" fill="#fff"/>`;
- let face=`<ellipse cx="50" cy="48" rx="9.5" ry="7" fill="${a}"/><ellipse cx="50" cy="45.5" rx="3.4" ry="2.5" fill="#3b2a20"/><path d="M46.5 50q3.5 3 7 0" stroke="#3b2a20" stroke-width="1.4" fill="none" stroke-linecap="round"/>`;
- if(p.face==='pig')face=`<ellipse cx="50" cy="47" rx="9" ry="6.5" fill="#F27C98"/><ellipse cx="46.5" cy="47" rx="1.8" ry="2.6" fill="#a83c58"/><ellipse cx="53.5" cy="47" rx="1.8" ry="2.6" fill="#a83c58"/>`;
- if(p.face==='beak'){face=`<path d="M45 45h10l-5 6z" fill="#FF9F2E"/>`;eyes=`<ellipse cx="50" cy="42" rx="18" ry="15" fill="${a}"/>`+eyes}
- if(p.face==='owl'){eyes=`<circle cx="40" cy="38" r="9" fill="${a}"/><circle cx="60" cy="38" r="9" fill="${a}"/><circle cx="40" cy="38" r="4.2" fill="#2b2230"/><circle cx="60" cy="38" r="4.2" fill="#2b2230"/><circle cx="41.4" cy="36.6" r="1.3" fill="#fff"/><circle cx="61.4" cy="36.6" r="1.3" fill="#fff"/>`;face=`<path d="M46 46h8l-4 6z" fill="#FF9F2E"/>`}
- if(p.face==='frog'){eyes=`<circle cx="36" cy="20" r="7" fill="#fff"/><circle cx="64" cy="20" r="7" fill="#fff"/><circle cx="37" cy="21" r="3.6" fill="#2b2230"/><circle cx="63" cy="21" r="3.6" fill="#2b2230"/>`;face=`<path d="M38 46q12 9 24 0" stroke="#2f6b1f" stroke-width="2.4" fill="none" stroke-linecap="round"/>`}
- if(p.face==='trunk')face=`<path d="M45 44q0 18 -6 22q-3 3 1 4q9-2 11-12q1-6 4-14z" fill="${c}" stroke="#8c9bbb" stroke-width="1"/>`;
- const cheeks=p.face==='frog'||p.face==='owl'?'':`<circle cx="33" cy="47" r="4" fill="#FF8FA3" opacity=".45"/><circle cx="67" cy="47" r="4" fill="#FF8FA3" opacity=".45"/>`;
- return `<svg viewBox="0 -4 100 114" aria-hidden="true">
- <ellipse cx="50" cy="108" rx="28" ry="4" fill="#0002"/>
- <ellipse cx="22" cy="78" rx="8" ry="12" transform="rotate(30 22 78)" fill="${c}"/><ellipse cx="78" cy="78" rx="8" ry="12" transform="rotate(-30 78 78)" fill="${c}"/>
- <ellipse cx="50" cy="82" rx="26" ry="24" fill="${c}"/>
- <ellipse cx="50" cy="85" rx="15" ry="14" fill="${a}"/>
- <path d="M50 73v24" stroke="${c}" stroke-width="1.2" stroke-dasharray="2 2" opacity=".7"/>
- <ellipse cx="35" cy="102" rx="10" ry="7" fill="${c}"/><ellipse cx="65" cy="102" rx="10" ry="7" fill="${c}"/>
- <ellipse cx="35" cy="103" rx="5.5" ry="4" fill="${a}"/><ellipse cx="65" cy="103" rx="5.5" ry="4" fill="${a}"/>
- ${mane}${ears}
- <circle cx="50" cy="40" r="24" fill="${c}"/>
- ${horn}${front}${eyes}${cheeks}${face}
- </svg>`;
-}
-const STAR=`<svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21l1.5-7L2 9.3l7-.8z" fill="#FFC93C" stroke="#E0A21B" stroke-width="1.2" stroke-linejoin="round"/></svg>`;
-const BOOK=`<svg viewBox="0 0 64 64"><path d="M6 14q13-6 26 2v38q-13-8-26-2z" fill="#fff"/><path d="M58 14q-13-6-26 2v38q13-8 26-2z" fill="#FFE6A8"/><path d="M32 16v38" stroke="#0003" stroke-width="2"/></svg>`;
-const SHELF=`<svg viewBox="0 0 64 64"><rect x="6" y="40" width="52" height="8" rx="3" fill="#fff"/><circle cx="20" cy="30" r="9" fill="#FFE6A8"/><circle cx="14" cy="22" r="4" fill="#FFE6A8"/><circle cx="26" cy="22" r="4" fill="#FFE6A8"/><circle cx="44" cy="30" r="9" fill="#fff"/><path d="M38 24l2-12 6 8zM50 24l-2-12-6 8z" fill="#fff"/></svg>`;
-const PUZ=`<svg viewBox="0 0 64 64"><path d="M10 18h14a6 6 0 1 1 12 0h14v14a6 6 0 1 0 0 12v14H36a6 6 0 1 0-12 0H10z" fill="#fff"/></svg>`;
-
-/* ---------- saved data ---------- */
-const KEY='cozycritters.v1';
-const fresh=()=>({kids:[
-  {id:'big',name:'Big Sister',age:5,avatar:'bunny',stars:0,plush:[],tickets:0},
-  {id:'little',name:'Little Sister',age:2,avatar:'bear',stars:0,plush:[],tickets:0}],storyLimit:2});
-let S;
-try{S=JSON.parse(localStorage.getItem(KEY))||fresh()}catch(e){S=fresh()}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-
-/* ---------- helpers ---------- */
-const $=s=>document.querySelector(s);
-const app=$('#app');
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
-const pick=a=>a[Math.random()*a.length|0];
-const COLORS=['#FF6F61','#2BB3A3','#7B6CF6','#FF9F43','#3D8BFD','#E8569B'];
-function say(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=.88;u.pitch=1.15;u.lang='en-US';speechSynthesis.speak(u)}catch(e){}}
-let kid=null,game=null,view='pick',gateAns=0;
-const K=()=>S.kids.find(k=>k.id===kid);
-
-function chrome(title,back,stars){
- $('#ttl').textContent=title;
- $('#back').classList.toggle('hide',!back);
- const st=$('#stars');st.classList.toggle('hide',!stars);
- if(stars)st.innerHTML=STAR+`<span>${K().stars}</span>`;
-}
-
-/* ---------- screens ---------- */
-function pickScreen(){
- view='pick';kid=null;chrome('Cozy Critters',false,false);
- app.innerHTML=`<p class="who">Who's learning today?</p>
- <div class="kids">${S.kids.map(k=>`<button class="kid" data-act="kid" data-id="${k.id}">${plushSVG(P[k.avatar])}<b>${esc(k.name)}</b><small>${k.plush.length} friends on the shelf</small></button>`).join('')}</div>
- <button class="grown" data-act="gate">Grown-ups</button>`;
-}
-
-function homeScreen(){
- view='home';const k=K();chrome(k.name,true,true);
- const left=k.tickets;
- const T=k.age>=4?[
-  {act:'play',g:'cat',b:'Word Match',s:'Read it, find it',col:'#FF6F61'},
-  {act:'soon',g:'sh',b:'Sound It Out',s:'Phonics',col:'#2BB3A3'},
-  {act:'soon',g:'1+2',b:'Number Fun',s:'Math',col:'#3D8BFD'},
-  {act:'story',g:BOOK,b:'Story Time',s:`${left} ${left===1?'story':'stories'} ready`,col:'#7B6CF6'},
-  {act:'shelf',g:SHELF,b:'My Shelf',s:`${k.plush.length} of ${PLUSH.length} friends`,col:'#FF9F43'}
- ]:[
-  {act:'play',g:'Aa',b:'Letters',s:'Find the letter',col:'#FF6F61'},
-  {act:'soon',g:PUZ,b:'Puzzles',s:'Drag and fit',col:'#2BB3A3'},
-  {act:'soon',g:'123',b:'Counting',s:'Count with me',col:'#3D8BFD'},
-  {act:'story',g:BOOK,b:'Story Time',s:`${left} ${left===1?'story':'stories'} ready`,col:'#7B6CF6'},
-  {act:'shelf',g:SHELF,b:'My Shelf',s:`${k.plush.length} of ${PLUSH.length} friends`,col:'#FF9F43'}
- ];
- app.innerHTML=`<div class="tiles">${T.map(t=>`<button class="tile ${t.act==='soon'?'soon':''}" style="background:${t.col}" data-act="${t.act}" data-say="${esc(t.b)}">
-   ${t.act==='soon'?'<span class="tag">Soon</span>':''}<span class="g">${t.g}</span><span><b>${t.b}</b><br><small>${esc(t.s)}</small></span></button>`).join('')}</div>`;
-}
-
-/* --- demo games (full versions come in step 2) --- */
-const WORDS={cat:['cot','cap','bat'],dog:['dig','dot','log'],pig:['big','pin','peg'],fox:['box','fix','fog'],owl:['own','bowl','howl'],frog:['from','flag','fog'],bear:['pear','bean','bead'],lion:['line','lips','loin']};
-function startGame(){
- const k=K();
- game={i:0,n:5,mode:k.age>=4?'word':'letter',qs:[],tries:0};
- if(game.mode==='word')game.qs=shuffle(Object.keys(WORDS)).slice(0,5).map(w=>({ans:w,opts:shuffle([w,...shuffle(WORDS[w]).slice(0,2)])}));
- else{const L=shuffle('ABCDEFGHIJKLMNOPRSTW'.split(''));game.qs=L.slice(0,5).map((t,i)=>({ans:t,opts:shuffle([t,...shuffle(L.filter(x=>x!==t)).slice(0,2)])}))}
- playScreen();
-}
-function prompt(){const q=game.qs[game.i];return game.mode==='word'?'Tap the word that matches the picture.':`Find the letter ${q.ans}.`}
-function playScreen(){
- view='play';const k=K();chrome(game.mode==='word'?'Word Match':'Letters',true,true);
- const q=game.qs[game.i];const cols=shuffle(COLORS);
- app.innerHTML=`<div class="stage">
-  <div class="prog">${game.qs.map((_,j)=>`<i class="${j<game.i?'on':''}"></i>`).join('')}</div>
-  <div class="ask"><button class="round" data-act="hear" aria-label="Hear it again">&#128264;</button><span>${game.mode==='word'?'Which word is this?':'Find the letter <b style="color:#FF6F61">'+q.ans+'</b>'}</span></div>
-  ${game.mode==='word'?`<div class="pic">${plushSVG(P[q.ans])}</div>`:`<div class="pic sm">${plushSVG(P[k.avatar])}</div>`}
-  <div class="opts">${q.opts.map((o,j)=>`<button class="opt ${game.mode==='word'?'word':'let'}" style="background:${cols[j]}" data-act="ans" data-v="${o}">${o}</button>`).join('')}</div>
- </div>`;
- setTimeout(()=>say(prompt()),250);
-}
-function answer(btn){
- const q=game.qs[game.i];
- if(btn.dataset.v!==q.ans){btn.classList.remove('no');void btn.offsetWidth;btn.classList.add('no');say(pick(['Almost! Try again.','Oops, try another one.','So close! Try again.']));return}
- btn.classList.add('yes');app.querySelectorAll('.opt').forEach(b=>b.disabled=true);
- K().stars++;save();chrome($('#ttl').textContent,true,true);
- say(game.mode==='word'?`Yes! ${q.ans}!`:`Yes! That's ${q.ans}!`);
- setTimeout(()=>{game.i++;game.i<game.n?playScreen():winScreen()},1300);
-}
-function winScreen(){
- view='win';const k=K();chrome('Hooray!',true,true);
- const left=PLUSH.filter(p=>!k.plush.includes(p.id));
- const got=left.length?pick(left):null;
- if(got)k.plush.push(got.id);else k.stars+=5;
- k.tickets++;save();chrome('Hooray!',true,true);
- app.innerHTML=`<div class="win">
-  <h2>${got?'A new friend!':'Super star!'}</h2>
-  <div class="big">${plushSVG(got||P[k.avatar])}</div>
-  <p>${got?esc(got.name)+' is going on your shelf.':'Your shelf is full! Here are 5 bonus stars.'}<br>You earned 1 more story too!</p>
-  <button class="go" data-act="shelf" data-new="${got?got.id:''}">See my shelf</button><button class="go alt" data-act="play">Play again</button>
- </div>`;
- confetti();say(got?`Hooray! You got ${got.name}! And one more story!`:'Hooray! Five bonus stars!');
-}
-function confetti(){
- const c=$('#conf');c.innerHTML=Array.from({length:60},()=>`<i style="left:${Math.random()*100}%;background:${pick([...COLORS,'#FFC93C'])};animation-delay:${Math.random()*.8}s;animation-duration:${2+Math.random()*1.5}s"></i>`).join('');
- setTimeout(()=>c.innerHTML='',4000);
-}
-function shelfScreen(newId){
- view='shelf';const k=K();chrome('My Shelf',true,true);
- app.innerHTML=`<div class="shelf"><h2>${esc(k.name)}'s friends</h2><p>Finish a game to bring home a new stuffed animal.</p>
- <div class="rows">${PLUSH.map(p=>{const has=k.plush.includes(p.id);return `<button class="slot ${has?'':'lock'} ${p.id===newId?'new':''}" style="background:none" data-act="${has?'hug':'mystery'}" data-id="${p.id}">${plushSVG(p)}<span>${has?esc(p.name):'?'}</span></button>`}).join('')}</div></div>`;
-}
-function storyTap(){
- const k=K();
- say(k.tickets>0?`You have ${k.tickets} ${k.tickets===1?'story':'stories'} saved. Story time is almost ready!`:'Play a game to earn a story!');
-}
-
-/* ---------- grown-ups ---------- */
-function gateScreen(){
- view='gate';chrome('Grown-ups',true,false);
- const a=6+(Math.random()*4|0),b=6+(Math.random()*4|0);gateAns=a*b;
- const opts=shuffle([gateAns,gateAns+a,gateAns-b,gateAns+1]);
- app.innerHTML=`<div class="panel"><h2>Grown-ups only</h2><p>Answer to open settings.</p>
- <p style="font-size:34px;color:var(--ink);margin-top:14px">${a} × ${b} = ?</p>
- <div class="gate">${opts.map(o=>`<button data-act="gateans" data-v="${o}">${o}</button>`).join('')}</div></div>`;
-}
-function parentScreen(msg){
- view='parent';chrome('Grown-ups',true,false);
- app.innerHTML=`<div class="panel"><h2>Settings</h2><p>Saved on this Chromebook only.</p>
- ${S.kids.map((k,i)=>`<h3>${i?'Younger':'Older'} child</h3>
-  <div class="fld"><div><label for="n${i}">Name</label><input id="n${i}" value="${esc(k.name)}" maxlength="20"></div>
-  <div><label for="a${i}">Profile buddy</label><select id="a${i}">${PLUSH.map(p=>`<option value="${p.id}" ${p.id===k.avatar?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div>
-  <div><label for="g${i}">Level</label><select id="g${i}"><option value="5" ${k.age>=4?'selected':''}>Reader (word games)</option><option value="2" ${k.age<4?'selected':''}>Pre-reader (letters, spoken help)</option></select></div>
-  <div><label>Progress</label><p style="margin:10px 0 0">${k.stars} stars, ${k.plush.length} friends, ${k.tickets} stories saved</p></div></div>
-  <div class="row"><button class="btn" data-act="gift" data-id="${k.id}">Give a bonus story</button><button class="btn warn" data-act="reset" data-id="${k.id}">Reset progress</button></div>`).join('')}
- <h3>Stories per day</h3><p>How many earned stories can be read each day. Kids keep earning more by finishing games.</p>
- <div class="step"><button data-act="lim" data-d="-1" aria-label="Fewer">−</button><b id="lim">${S.storyLimit}</b><button data-act="lim" data-d="1" aria-label="More">+</button></div>
- <div class="row" style="margin-top:22px"><button class="btn main" data-act="saveset">Save and exit</button></div>
- <p class="note" id="msg">${msg||''}</p>
- </div>`;
-}
-function readForm(){S.kids.forEach((k,i)=>{k.name=($('#n'+i).value.trim()||k.name).slice(0,20);k.avatar=$('#a'+i).value;k.age=+$('#g'+i).value})}
-
-/* ---------- events ---------- */
-let resetArm=null;
-document.addEventListener('click',e=>{
- const t=e.target.closest('[data-act]');if(!t)return;
- const act=t.dataset.act;
- if(act==='kid'){kid=t.dataset.id;say(`Hi ${K().name}!`);homeScreen()}
- else if(act==='play')startGame();
- else if(act==='hear')say(prompt());
- else if(act==='ans')answer(t);
- else if(act==='shelf')shelfScreen(t.dataset.new);
- else if(act==='story')storyTap();
- else if(act==='soon')say(`${t.dataset.say} is coming soon!`);
- else if(act==='hug')say(`${P[t.dataset.id].name} says hi!`);
- else if(act==='mystery')say('Who could this be? Play a game to find out!');
- else if(act==='gate')gateScreen();
- else if(act==='gateans'){+t.dataset.v===gateAns?parentScreen():gateScreen()}
- else if(act==='lim'){S.storyLimit=Math.max(0,Math.min(9,S.storyLimit+ +t.dataset.d));$('#lim').textContent=S.storyLimit;save()}
- else if(act==='gift'){readForm();S.kids.find(k=>k.id===t.dataset.id).tickets++;save();parentScreen('Bonus story added.')}
- else if(act==='reset'){
-  readForm();
-  if(resetArm!==t.dataset.id){resetArm=t.dataset.id;save();parentScreen();const b=app.querySelector(`[data-act=reset][data-id=${t.dataset.id}]`);b.textContent='Tap again to erase stars, friends and stories';return}
-  const k=S.kids.find(k=>k.id===t.dataset.id);Object.assign(k,{stars:0,plush:[],tickets:0});resetArm=null;save();parentScreen(`${esc(k.name)}'s progress was reset.`);
- }
- else if(act==='saveset'){readForm();save();pickScreen()}
- if(act!=='reset')resetArm=null;
-});
-$('#back').addEventListener('click',()=>{
- speechSynthesis&&speechSynthesis.cancel();
- if(['play','win','shelf'].includes(view))homeScreen();
- else pickScreen();
-});
-
-/* offline install support (works once hosted; ignored in previews) */
-try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
-
-pickScreen();
-}
-</script>
+<script src="js/art.js"></script>
+<script src="js/games.js"></script>
+<script src="js/app.js"></script>
 </body>
 </html>
