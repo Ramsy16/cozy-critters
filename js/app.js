@@ -2,12 +2,15 @@
 {
 /* ---------- saved data ---------- */
 const KEY='cozycritters.v1';
-const fresh=()=>({kids:[
-  {id:'big',name:'Big Sister',age:5,avatar:'bunny',stars:0,plush:[],tickets:0,skills:{}},
-  {id:'little',name:'Little Sister',age:2,avatar:'bear',stars:0,plush:[],tickets:0,skills:{}}],storyLimit:2});
+const newKid=(name,grade,guide)=>({id:'k'+Date.now().toString(36)+(Math.random()*1e4|0),name,grade,guide,stars:0,plush:[],tickets:0,skills:{}});
+const fresh=()=>({kids:[newKid('Big Sister','K','luma'),newKid('Little Sister','PK','neve')],storyLimit:2});
 let S;
 try{S=JSON.parse(localStorage.getItem(KEY))||fresh()}catch(e){S=fresh()}
-S.kids.forEach(k=>{k.skills=k.skills||{}});
+S.kids.forEach(k=>{k.skills=k.skills||{};if(!k.grade){k.grade=k.age>=4?'K':'PK';k.guide=k.age>=4?'luma':'neve'}});
+const GRADES={PK:'Pre-K',K:'Kindergarten','1':'1st grade','2':'2nd grade','3':'3rd grade','4':'4th grade','5':'5th grade','6':'6th grade'};
+/* advanced start: each grade begins a step or two ahead */
+const START={PK:{let:2,cnt:2,shp:2},K:{word:2,phon:2,sight:2,say:2,math:3,pat:2},
+ '1':{word:3,phon:4,sight:3,read:2,say:3,math:5,pat:4},'2':{word:4,phon:5,sight:4,read:3,say:4,math:7,pat:5}};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 
 /* ---------- helpers ---------- */
@@ -18,11 +21,18 @@ const COLORS=['#FF6F61','#2BB3A3','#7B6CF6','#FF9F43','#3D8BFD','#E8569B'];
 function say(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=.88;u.pitch=1.15;u.lang='en-US';speechSynthesis.speak(u)}catch(e){}}
 let kid=null,game=null,view='pick',gateAns=0,drag=null;
 const K=()=>S.kids.find(k=>k.id===kid);
-const reader=k=>k.age>=4;
-const skill=(k,g)=>k.skills[g]||(k.skills[g]={lvl:1,run:0});
+const reader=k=>k.grade!=='PK';
+const skill=(k,g)=>k.skills[g]||(k.skills[g]={lvl:Math.min(GAMES[g].max,(START[k.grade]||{})[g]||(START[k.grade]?1:GAMES[g].max)),run:0});
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),2200)}
 
+function world(g){document.body.dataset.world=g||'';const d=$('#deco');
+ const n=g==='neve'?'flake':g==='luma'?'spark':'';
+ d.innerHTML=n?Array.from({length:14},(_,i)=>`<i class="${n}" style="left:${(i*37+11)%100}%;top:${(i*53+7)%78}%;transform:scale(${.6+(i%4)*.25})"></i>`).join(''):'';}
+function buddy(text,show=true){const b=$('#buddy');if(!kid||!show){b.classList.add('hide');return}
+ b.classList.remove('hide');b.querySelector('.art').innerHTML=GUIDE[K().guide].svg;const t=b.querySelector('.bub');t.textContent=text||'';t.classList.toggle('hide',!text);
+ b.classList.remove('hop');void b.offsetWidth;b.classList.add('hop')}
 function chrome(title,back,stars){
+ world(kid?K().guide:'');if(view!=='play')buddy('',false);
  $('#ttl').textContent=title;
  $('#back').classList.toggle('hide',!back);
  const st=$('#stars');st.classList.toggle('hide',!stars);
@@ -33,7 +43,7 @@ function chrome(title,back,stars){
 function pickScreen(){
  view='pick';kid=null;chrome('Cozy Critters',false,false);
  app.innerHTML=`<p class="who">Who's learning today?</p>
- <div class="kids">${S.kids.map(k=>`<button class="kid" data-act="kid" data-id="${k.id}">${plushSVG(P[k.avatar])}<b>${esc(k.name)}</b><small>${k.plush.length} friends on the shelf</small></button>`).join('')}</div>
+ <div class="kids">${S.kids.map(k=>`<button class="kid" data-act="kid" data-id="${k.id}"><span class="kart w-${k.guide}">${GUIDE[k.guide].svg}</span><b>${esc(k.name)}</b><small>${GRADES[k.grade]} · ${k.plush.length} friends</small></button>`).join('')}</div>
  <button class="grown" data-act="gate">Grown-ups</button>`;
 }
 
@@ -55,7 +65,8 @@ function homeScreen(){
  const left=k.tickets;
  const games=(reader(k)?BIG_GAMES:LITTLE_GAMES).map(id=>`<button class="tile" style="background:${TILE[id].col}" data-act="play" data-g="${id}" data-say="${GAMES[id].name}">
    <span class="tag">Level ${skill(k,id).lvl}</span><span class="g">${TILE[id].g}</span><span><b>${GAMES[id].name}</b><br><small>${TILE[id].s}</small></span></button>`).join('');
- app.innerHTML=`<div class="tiles">${games}
+ const hi=pick([`Hi ${k.name}! What should we learn today?`,`Welcome back, ${k.name}! Pick a game.`,`Ready, ${k.name}? Let's earn a new friend!`]);
+ app.innerHTML=`<div class="hello"><span class="gart">${GUIDE[k.guide].svg}</span><p class="bubble">${esc(hi)}</p></div><div class="tiles">${games}
   <button class="tile" style="background:#7B6CF6" data-act="story"><span class="g">${BOOK}</span><span><b>Story Time</b><br><small>${left} ${left===1?'story':'stories'} ready</small></span></button>
   <button class="tile" style="background:#FF9F43" data-act="shelf"><span class="g">${SHELF}</span><span><b>My Shelf</b><br><small>${k.plush.length} of ${PLUSH.length} friends</small></span></button></div>`;
 }
@@ -80,7 +91,7 @@ function topRow(){
  return `<div class="top"><div class="prog">${Array.from({length:game.n},(_,j)=>`<i class="${j<game.i?'on':''}"></i>`).join('')}</div><span class="lvl">Level ${lvl}</span></div>`;
 }
 function qScreen(){
- view='play';chrome(GAMES[game.id].name,true,true);
+ view='play';chrome(GAMES[game.id].name,true,true);buddy('');
  const q=game.q,cols=shuffle(COLORS),n=q.cols||q.opts.length;
  app.innerHTML=`<div class="stage">${topRow()}
   <div class="ask"><button class="round" data-act="hear" aria-label="Hear it again">${SPK}</button><span>${q.head}</span></div>
@@ -94,7 +105,7 @@ function right(){
  let up=false;
  if(game.wrong===0){k.stars++;sk.run++;if(sk.run>=3&&sk.lvl<GAMES[game.id].max){sk.lvl++;sk.run=0;up=true}}
  save();chrome($('#ttl').textContent,true,true);
- say(game.q.good+(up?' Level up!':''));
+ say(game.q.good+(up?' Level up!':''));buddy(up?'Level up!':pick(['Yes!','Great job!','You got it!','Amazing!']));
  if(up)toast(`Level ${sk.lvl}!`);
  setTimeout(()=>next(),up?2000:1400);
 }
@@ -111,7 +122,7 @@ function answer(btn){
    const c=app.querySelector(`.opt[data-v="${CSS.escape(q.ans)}"]`);c&&c.classList.add('yes');
    say(`Here it is. ${c?c.textContent.trim()||'':''}`.trim()+'. Let\'s keep going!');
    setTimeout(()=>next(),2600);
-  }else say(pick(['Almost! Try again.','Oops, try another one.','So close! Try again.']));
+  }else {const m=pick(['Almost! Try again.','Oops, try another one.','So close! Try again.']);say(m);buddy(m)}
   return;
  }
  btn.classList.add('yes');right();
@@ -121,7 +132,7 @@ function answer(btn){
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let rec=null;
 function sayScreen(msg){
- view='play';chrome(GAMES[game.id].name,true,true);
+ view='play';chrome(GAMES[game.id].name,true,true);if(!msg)buddy('');
  const q=game.q,help=game.wrong>=2||!SR||game.noMic;
  app.innerHTML=`<div class="stage">${topRow()}
   <div class="ask"><button class="round" data-act="hear" aria-label="Hear the instructions">${SPK}</button><span>Read this word out loud</span></div>
@@ -156,7 +167,7 @@ function listen(btn){
 /* --- Puzzles: drag pieces onto the picture --- */
 const GRID=[[2,1],[2,2],[3,2],[3,3]];
 function puzzleScreen(){
- view='play';chrome('Puzzles',true,true);
+ view='play';chrome('Puzzles',true,true);buddy('');
  const k=K(),[c,r]=GRID[skill(k,'puz').lvl-1],p=pick(PLUSH.filter(x=>x.id!==game.last));game.last=p.id;game.p=p;game.left=c*r;
  const svg=plushSVG(p),W=100/c,H=114/r;
  const pieces=shuffle(Array.from({length:c*r},(_,i)=>i));
@@ -202,7 +213,7 @@ function winScreen(){
  k.tickets++;save();chrome('Hooray!',true,true);
  app.innerHTML=`<div class="win">
   <h2>${got?'A new friend!':'Super star!'}</h2>
-  <div class="big">${plushSVG(got||P[k.avatar])}</div>
+  <div class="big"><span class="gart">${GUIDE[k.guide].svg}</span>${plushSVG(got||P.bear)}</div>
   <p>${got?esc(got.name)+' is going on your shelf.':'Your shelf is full! Here are 5 bonus stars.'}<br>You earned 1 more story too!</p>
   <button class="go" data-act="shelf" data-new="${got?got.id:''}">See my shelf</button><button class="go alt" data-act="play" data-g="${game.id}">Play again</button>
  </div>`;
@@ -233,29 +244,33 @@ function gateScreen(){
 }
 function parentScreen(msg){
  view='parent';chrome('Grown-ups',true,false);
- app.innerHTML=`<div class="panel"><h2>Settings</h2><p>Saved on this Chromebook only.</p>
- ${S.kids.map((k,i)=>`<h3>${i?'Younger':'Older'} child</h3>
+ const gopt=k=>Object.entries(GRADES).map(([v,t])=>`<option value="${v}" ${v===k.grade?'selected':''}>${t}</option>`).join('');
+ const uopt=k=>Object.entries(GUIDE).map(([v,g])=>`<option value="${v}" ${v===k.guide?'selected':''}>${g.name}</option>`).join('');
+ app.innerHTML=`<div class="panel"><h2>Settings</h2><p>Saved on this device only.</p>
+ ${S.kids.map((k,i)=>`<h3>${esc(k.name)}</h3>
   <div class="fld"><div><label for="n${i}">Name</label><input id="n${i}" value="${esc(k.name)}" maxlength="20"></div>
-  <div><label for="a${i}">Profile buddy</label><select id="a${i}">${PLUSH.map(p=>`<option value="${p.id}" ${p.id===k.avatar?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div>
-  <div><label for="g${i}">Games</label><select id="g${i}"><option value="5" ${reader(k)?'selected':''}>Reader (reading and math)</option><option value="2" ${!reader(k)?'selected':''}>Pre-reader (letters, puzzles, spoken help)</option></select></div>
+  <div><label for="g${i}">Grade</label><select id="g${i}">${gopt(k)}</select></div>
+  <div><label for="u${i}">Guide and world</label><select id="u${i}">${uopt(k)}</select></div>
   <div><label>Progress</label><p style="margin:10px 0 0">${k.stars} stars, ${k.plush.length} friends, ${k.tickets} stories saved</p></div></div>
   <label>Game levels (they also move up and down on their own)</label>
   <div class="levels">${(reader(k)?BIG_GAMES:LITTLE_GAMES).map(g=>`<div class="step"><span>${GAMES[g].name}</span><span style="display:flex;gap:6px;align-items:center"><button data-act="plv" data-id="${k.id}" data-g="${g}" data-d="-1" aria-label="Lower">−</button><b>${skill(k,g).lvl}</b><button data-act="plv" data-id="${k.id}" data-g="${g}" data-d="1" aria-label="Higher">+</button></span></div>`).join('')}</div>
-  <div class="row"><button class="btn" data-act="gift" data-id="${k.id}">Give a bonus story</button><button class="btn warn" data-act="reset" data-id="${k.id}">Reset progress</button></div>`).join('')}
+  <div class="row"><button class="btn" data-act="gift" data-id="${k.id}">Give a bonus story</button><button class="btn warn" data-act="reset" data-id="${k.id}">Reset progress</button>${S.kids.length>1?`<button class="btn warn" data-act="del" data-id="${k.id}">Remove child</button>`:''}</div>`).join('')}
+ ${S.kids.length<8?'<div class="row" style="margin-top:18px"><button class="btn" data-act="addkid">+ Add a child</button></div>':''}
+ <p class="note">Changing a grade restarts that child's game levels at the new grade's challenge level. Games for grades 3 to 6 arrive in upcoming updates.</p>
  <h3>Stories per day</h3><p>How many earned stories can be read each day. Kids keep earning more by finishing games.</p>
  <div class="step"><button data-act="lim" data-d="-1" aria-label="Fewer">−</button><b id="lim">${S.storyLimit}</b><button data-act="lim" data-d="1" aria-label="More">+</button></div>
  <div class="row" style="margin-top:22px"><button class="btn main" data-act="saveset">Save and exit</button></div>
  <p class="note" id="msg">${esc(msg||'')}</p>
  </div>`;
 }
-function readForm(){S.kids.forEach((k,i)=>{const n=$('#n'+i);if(!n)return;k.name=(n.value.trim()||k.name).slice(0,20);k.avatar=$('#a'+i).value;k.age=+$('#g'+i).value})}
+function readForm(){S.kids.forEach((k,i)=>{const n=$('#n'+i);if(!n)return;k.name=(n.value.trim()||k.name).slice(0,20);const g=$('#g'+i).value;if(g!==k.grade){k.grade=g;k.skills={}}k.guide=$('#u'+i).value})}
 
 /* ---------- events ---------- */
 let resetArm=null;
 document.addEventListener('click',e=>{
  const t=e.target.closest('[data-act]');if(!t)return;
  const act=t.dataset.act;
- if(act==='kid'){kid=t.dataset.id;say(`Hi ${K().name}!`);homeScreen()}
+ if(act==='kid'){kid=t.dataset.id;homeScreen();say($('.bubble').textContent)}
  else if(act==='play')startGame(t.dataset.g);
  else if(act==='hear')say(game.q.say);
  else if(act==='ans')answer(t);
@@ -279,7 +294,11 @@ document.addEventListener('click',e=>{
   const k=S.kids.find(k=>k.id===t.dataset.id);Object.assign(k,{stars:0,plush:[],tickets:0,skills:{}});resetArm=null;save();parentScreen(`${k.name}'s progress was reset.`);
  }
  else if(act==='saveset'){readForm();save();pickScreen()}
- if(act!=='reset')resetArm=null;
+ else if(act==='addkid'){readForm();S.kids.push(newKid('New learner','K','biscuit'));save();parentScreen('Added. Set their name, grade and guide above.')}
+ else if(act==='del'){readForm();
+  if(resetArm!=='del'+t.dataset.id){resetArm='del'+t.dataset.id;parentScreen();app.querySelector(`[data-act=del][data-id=${t.dataset.id}]`).textContent='Tap again to remove';return}
+  S.kids=S.kids.filter(k=>k.id!==t.dataset.id);resetArm=null;save();parentScreen('Child removed.')}
+ if(act!=='reset'&&act!=='del')resetArm=null;
 });
 $('#back').addEventListener('click',()=>{
  try{speechSynthesis.cancel()}catch(e){}

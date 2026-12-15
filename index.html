@@ -155,8 +155,40 @@ input,select{width:100%;font:inherit;font-size:18px;padding:10px 12px;border-rad
 .levels .step span{font-size:16px}.levels .step b{font-size:20px}.levels .step button{width:40px;height:40px;font-size:22px}
 @media(max-width:560px){.opts.c4,.opts.c2{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
+<style>
+/* worlds */
+body[data-world=neve]{background:linear-gradient(#78ACEF,#B6A6F4 80%,#F2F6FF 80%) fixed}
+body[data-world=luma]{background:linear-gradient(#24194F,#6E2A86 80%,#33205E 80%) fixed}
+body[data-world=biscuit]{background:linear-gradient(#FFCB6B,#FF9F6B 80%,#7BC74D 80%) fixed}
+#deco{position:fixed;inset:0;pointer-events:none;z-index:0}
+#deco i{position:absolute;width:26px;height:26px}
+#deco .flake{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-10 -10 20 20'%3E%3Cg stroke='white' stroke-width='1.6' stroke-linecap='round' fill='none'%3E%3Cpath d='M0-9V9M-7.8-4.5 7.8 4.5M-7.8 4.5 7.8-4.5M-2-7 0-5 2-7M-2 7 0 5 2 7'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat;opacity:.8}
+#deco .spark{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-10 -10 20 20'%3E%3Cpath d='M0-10Q1.5-1.5 10 0Q1.5 1.5 0 10Q-1.5 1.5-10 0Q-1.5-1.5 0-10Z' fill='%23FFE66D'/%3E%3C/svg%3E") center/contain no-repeat;opacity:.85}
+.bar,main{position:relative;z-index:1}
+/* picker */
+.kid{padding:0 0 22px;overflow:hidden}
+.kart{display:block;height:260px;padding:10px 0 0;background:linear-gradient(#FFCB6B,#FF9F6B)}
+.kart.w-neve{background:linear-gradient(#78ACEF,#B6A6F4)}.kart.w-luma{background:linear-gradient(#24194F,#6E2A86)}
+.kid .kart svg{height:100%;width:auto}
+/* home greeting */
+.hello{display:flex;align-items:flex-end;gap:10px;margin:-6px 0 6px}
+.gart{display:inline-block}.gart svg{height:100%;width:auto;display:block}
+.hello .gart{height:clamp(150px,25vh,210px)}
+.bubble{background:var(--card);border-radius:24px;padding:12px 20px;font-size:clamp(18px,2.4vw,24px);box-shadow:0 5px 0 #0002;position:relative;margin:0 0 30px;max-width:520px}
+.bubble::before{content:"";position:absolute;left:-12px;bottom:16px;border:12px solid transparent;border-right-color:var(--card);border-left:0}
+/* in-game buddy */
+#buddy{position:fixed;left:10px;bottom:0;height:min(26vh,210px);z-index:5;pointer-events:none;display:flex;align-items:flex-start}
+#buddy .art{height:100%}#buddy .art svg{height:100%;width:auto}
+#buddy .bub{background:var(--card);border-radius:18px;padding:8px 14px;font-size:18px;box-shadow:0 4px 0 #0002;white-space:nowrap;margin-left:-20px}
+#buddy.hop .art{animation:hop .5s}
+@keyframes hop{40%{transform:translateY(-14px)}}
+@media(max-width:1100px){#buddy{display:none}}
+.win .big{display:flex;justify-content:center;align-items:flex-end;gap:10px}
+.win .big .gart{height:min(300px,42vh)}.win .big>svg{width:min(220px,40vw)}
+</style>
 </head>
 <body>
+<div id="deco"></div>
 <header class="bar">
   <button class="round hide" id="back" aria-label="Back">&#8592;</button>
   <h1 id="ttl">Cozy Critters</h1>
@@ -164,8 +196,10 @@ input,select{width:100%;font:inherit;font-size:18px;padding:10px 12px;border-rad
 </header>
 <main id="app"><p class="who">Loading…</p></main>
 <div class="conf" id="conf"></div>
+<div id="buddy" class="hide"><span class="art"></span><span class="bub hide"></span></div>
 
 <script src="js/art.js"></script>
+<script src="js/mascots.js"></script>
 <script src="js/games.js"></script>
 <script src="js/app.js"></script>
 </body>
