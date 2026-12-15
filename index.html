@@ -202,6 +202,26 @@ body[data-world=biscuit]{background:linear-gradient(#FFCB6B,#FF9F6B 80%,#7BC74D 
 .frame i{aspect-ratio:1;border:3px solid #b9cdf3;border-radius:10px;position:relative}
 .frame i.on::after{content:"";position:absolute;inset:14%;border-radius:50%;background:#FF6F61}
 </style>
+<style>
+.timer{height:10px;border-radius:6px;background:light-dark(#e3e8f4,#3a4a78);overflow:hidden;margin:-6px 0 10px}
+.timer i{display:block;height:100%;background:linear-gradient(90deg,#FF6F61,#FFC93C);animation:drain 4s linear forwards}
+@keyframes drain{from{width:100%}to{width:0}}
+.sq{font-size:clamp(22px,3vw,30px);font-weight:700;margin:6px 0 12px}
+.story{font-size:clamp(20px,2.6vw,26px);line-height:1.6;text-align:left;max-width:760px;margin:4px auto 10px;background:light-dark(#FFF8E6,#2f3f6e);border-radius:18px;padding:14px 18px}
+.mz-wrap{display:flex;flex-wrap:wrap;gap:24px;justify-content:center;align-items:center}
+.maze{display:grid;width:min(400px,80vw,58vh);aspect-ratio:1;background:light-dark(#F1F5FC,#2f3f6e);border-radius:12px;border:4px solid #7B6CF6}
+.mc{border:0 solid #7B6CF6;background:none;padding:2px;display:grid;place-items:center;aspect-ratio:1}
+.mc svg{width:100%;height:100%}.mc .me{height:100%;display:block}.mc .me svg{width:auto;height:100%}
+.pad{display:grid;justify-items:center;gap:6px}.pad div{display:flex;gap:56px}
+.pad button{width:64px;height:64px;border-radius:50%;background:#FFC93C;color:#1d2440;font-size:26px;box-shadow:0 5px 0 #d9a21b}
+.typer{font-size:clamp(40px,7vw,72px);font-weight:700;letter-spacing:.06em;margin:8px 0 14px;font-family:ui-monospace,Menlo,monospace}
+.typer i{font-style:normal;color:light-dark(#b8c0d8,#5b6a99)}.typer i.ok{color:#2BB3A3}.typer i.cur{color:var(--ink);border-bottom:6px solid #FF6F61}.typer i.no{animation:wig .3s}
+.kb{display:grid;gap:6px;justify-content:center}.kb div{display:flex;gap:6px;justify-content:center}
+.kb i{font-style:normal;width:44px;height:44px;border-radius:9px;display:grid;place-items:center;font-size:20px;color:#1d2440;opacity:.75}
+.kb i.nx{opacity:1;outline:4px solid #1d2440;transform:scale(1.12)}.kb .sp{width:260px}
+.kb .f1,.kb .f8{background:#FFB3C1}.kb .f2,.kb .f7{background:#FFD98A}.kb .f3,.kb .f6{background:#B5EAD7}.kb .f4,.kb .f5{background:#B8D8FF}.kb .sp{background:#E2D9FF}
+@media(max-width:600px){.kb i{width:28px;height:36px;font-size:15px}.kb .sp{width:160px}}
+</style>
 </head>
 <body>
 <div id="deco"></div>

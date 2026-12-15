@@ -9,8 +9,10 @@ try{S=JSON.parse(localStorage.getItem(KEY))||fresh()}catch(e){S=fresh()}
 S.kids.forEach(k=>{k.skills=k.skills||{};if(!k.grade){k.grade=k.age>=4?'K':'PK';k.guide=k.age>=4?'luma':'neve'}});
 const GRADES={PK:'Pre-K',K:'Kindergarten','1':'1st grade','2':'2nd grade','3':'3rd grade','4':'4th grade','5':'5th grade','6':'6th grade'};
 /* advanced start: each grade begins a step or two ahead */
-const START={PK:{let:2,cnt:2,shp:2,rhy:1,sci:1},K:{word:2,phon:2,sight:2,say:2,math:3,pat:2,spell:2,sci:2,rhy:3,ten:2,coin:2},
- '1':{word:3,phon:4,sight:3,read:2,say:3,math:5,pat:4,spell:4,sci:3,rhy:3,ten:4,coin:3},'2':{word:4,phon:5,sight:4,read:3,say:4,math:7,pat:5,spell:5,sci:4,rhy:3,ten:5,coin:5}};
+const START={PK:{let:2,cnt:2,shp:2,rhy:1,sci:1,maze:1},K:{word:2,phon:2,sight:2,say:2,math:3,pat:2,spell:2,sci:2,rhy:3,ten:2,coin:2,clock:1,fact:1,story:1},
+ '1':{word:3,phon:4,sight:3,read:2,say:3,math:5,pat:4,spell:4,sci:3,rhy:3,ten:4,coin:3,clock:2,fact:3,story:1},'2':{word:4,phon:5,sight:4,read:3,say:4,math:7,pat:5,spell:5,sci:4,rhy:3,ten:5,coin:5,clock:4,fact:4,story:2,type:1}};
+const GR=['PK','K','1','2','3','4','5','6'];
+const gamesFor=k=>(reader(k)?BIG_GAMES:LITTLE_GAMES).filter(g=>!MIN_GRADE[g]||GR.indexOf(k.grade)>=GR.indexOf(MIN_GRADE[g]));
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 
 /* ---------- helpers ---------- */
@@ -74,12 +76,17 @@ const TILE={
  sci:{g:'<svg viewBox="0 0 64 64"><path d="M24 8h16M28 8v18L12 52q-2 6 4 6h32q6 0 4-6L36 26V8" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"/><path d="M17 44h30l5 9q1 3-3 3H15q-4 0-3-3z" fill="#7DF9FF"/></svg>',s:'Explore and discover',col:'#00A884'},
  rhy:{g:'<span style="font-size:.62em;line-height:.95;display:block">cat<br>hat</span>',s:'Words that sound alike',col:'#FF9F43'},
  ten:{g:'<svg viewBox="0 0 64 40"><rect x="2" y="2" width="60" height="36" rx="4" fill="none" stroke="#fff" stroke-width="3"/><g fill="#fff">'+[0,1,2,3,4,5,6].map(i=>`<circle cx="${8+(i%5)*12}" cy="${i<5?12:28}" r="4.5"/>`).join('')+'</g></svg>',s:'Fill the frame',col:'#3D8BFD'},
- coin:{g:'¢',s:'Count the money',col:'#2BB3A3'}
+ coin:{g:'¢',s:'Count the money',col:'#2BB3A3'},
+ clock:{g:'<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="#fff"/><path d="M32 32V16M32 32l10 6" stroke="#1d2440" stroke-width="5" stroke-linecap="round"/></svg>',s:'Tell time',col:'#7B6CF6'},
+ fact:{g:'<svg viewBox="0 0 64 64"><path d="M36 4L12 36h16l-4 24 26-34H34z" fill="#FFE66D"/></svg>',s:'Fast facts',col:'#FF6F61'},
+ story:{g:BOOK,s:'Read and think',col:'#3D8BFD'},
+ maze:{g:'<svg viewBox="0 0 64 64"><path d="M8 8h48v48H8zM8 24h32M24 24v16M40 40h16M24 56V40" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"/></svg>',s:'Find the way',col:'#7B6CF6'},
+ type:{g:'<svg viewBox="0 0 64 40"><rect x="2" y="4" width="60" height="32" rx="5" fill="#fff"/><g fill="#9C6ADE">'+[0,1,2,3,4,5].map(i=>`<rect x="${7+i*9}" y="10" width="7" height="7" rx="1.5"/>`).join('')+'<rect x="16" y="23" width="32" height="7" rx="1.5"/></g></svg>',s:'Learn to type',col:'#00A884'}
 };
 function homeScreen(){
  view='home';const k=K();chrome(k.name,true,true);
  const left=k.tickets;
- const games=(reader(k)?BIG_GAMES:LITTLE_GAMES).map(id=>`<button class="tile" style="background:${TILE[id].col}" data-act="play" data-g="${id}" data-say="${GAMES[id].name}">
+ const games=gamesFor(k).map(id=>`<button class="tile" style="background:${TILE[id].col}" data-act="play" data-g="${id}" data-say="${GAMES[id].name}">
    <span class="tag">Level ${skill(k,id).lvl}</span><span class="g">${TILE[id].g}</span><span><b>${gname(id)}</b><br><small>${TILE[id].s}</small></span></button>`).join('');
  const hi=pick([`Hi ${k.name}! What should we learn today?`,`Welcome back, ${k.name}! Pick a game.`,`Ready, ${k.name}? Let's earn a new friend!`]);
  app.innerHTML=`<div class="hello"><span class="gart">${GUIDE[k.guide].svg}</span><p class="bubble">${esc(hi)}</p></div><div class="tiles">${games}
@@ -89,18 +96,19 @@ function homeScreen(){
 
 /* ---------- playing a game ---------- */
 function startGame(id){
- game={id,i:0,n:GAMES[id].puzzle?3:6,seen:new Set()};
+ game={id,i:0,n:GAMES[id].puzzle||GAMES[id].maze?3:id==='fact'?10:id==='type'?8:6,seen:new Set()};
  next(true);
 }
 function next(first){
  if(!first)game.i++;
  if(game.i>=game.n)return winScreen();
- game.wrong=0;game.lock=false;game.count=0;game.typed=[];
+ game.wrong=0;game.lock=false;game.count=0;game.typed=[];game.pos=0;game.ts=0;game.stat='';
  if(GAMES[game.id].puzzle)return puzzleScreen();
+ if(GAMES[game.id].maze)return mazeScreen();
  const lvl=skill(K(),game.id).lvl;let q;
  for(let t=0;t<12;t++){q=GAMES[game.id].gen(lvl);if(!game.seen.has(q.key))break}
  game.seen.add(q.key);game.q=q;
- q.kind==='say'?sayScreen():q.kind==='spell'?spellScreen():qScreen();
+ q.kind==='say'?sayScreen():q.kind==='spell'?spellScreen():q.kind==='type'?typeScreen():qScreen();
 }
 function topRow(){
  const lvl=skill(K(),game.id).lvl;
@@ -114,16 +122,18 @@ function qScreen(){
   ${q.vis||''}
   <div class="opts ${n===4?'c4':n===2?'c2':''}">${q.opts.map((o,j)=>`<button class="opt ${q.ocls||''}" style="background:${cols[j%cols.length]}" data-act="ans" data-v="${esc(o.v)}">${o.h}</button>`).join('')}</div>
  </div>`;
+ if(q.timed){game.t0=Date.now();app.querySelector('.stage').insertAdjacentHTML('afterbegin','<div class="timer"><i></i></div>')}
  setTimeout(()=>say(q.say),250);
 }
 function right(){
  const k=K(),sk=skill(k,game.id);game.lock=true;
- let up=false;
+ let up=false,zip=false;
+ if(game.q.timed&&game.wrong===0&&Date.now()-game.t0<4000){k.stars++;zip=true}
  if(game.wrong===0){k.stars++;sk.run++;if(sk.run>=3&&sk.lvl<GAMES[game.id].max){sk.lvl++;sk.run=0;up=true}}
  save();chrome($('#ttl').textContent,true,true);
- say(game.q.good+(up?' Level up!':''));buddy(up?'Level up!':pick(['Yes!','Great job!','You got it!','Amazing!']));
+ say((zip?'Lightning fast! ':'')+game.q.good+(up?' Level up!':''));buddy(up?'Level up!':zip?'Lightning fast!':pick(['Yes!','Great job!','You got it!','Amazing!']));
  if(up)toast(`Level ${sk.lvl}!`);
- setTimeout(()=>next(),up?2000:1400);
+ setTimeout(()=>next(),up?2000:game.q.timed?700:1400);
 }
 function missed(){
  const sk=skill(K(),game.id);sk.run=0;
@@ -204,6 +214,61 @@ function tapTile(i){
  else{say('Almost! Try again.');buddy('Almost! Try again.');setTimeout(()=>{game.typed=[];spellScreen()},900)}
 }
 
+/* --- Maze: guide walks to the stuffed animal --- */
+function makeMaze(n){
+ const W=Array.from({length:n*n},()=>({n:1,s:1,e:1,w:1,v:0})),st=[0];W[0].v=1;
+ while(st.length){const c=st[st.length-1],x=c%n,y=c/n|0,nb=[];
+  if(y>0&&!W[c-n].v)nb.push(['n',c-n,'s']);if(y<n-1&&!W[c+n].v)nb.push(['s',c+n,'n']);if(x>0&&!W[c-1].v)nb.push(['w',c-1,'e']);if(x<n-1&&!W[c+1].v)nb.push(['e',c+1,'w']);
+  if(!nb.length){st.pop();continue}const [d,o,b]=pick(nb);W[c][d]=0;W[o][b]=0;W[o].v=1;st.push(o)}
+ return W;
+}
+function mazeScreen(){
+ view='play';chrome('Maze',true,true);buddy('');
+ const n=[4,5,6,7][skill(K(),'maze').lvl-1];
+ if(!game.mz){const p=pick(PLUSH);game.mz={n,W:makeMaze(n),at:0,p};game.q={say:`Help me get to ${p.name}! Tap the arrows or the next square.`}}
+ const {W,at,p}=game.mz,N=game.mz.n;
+ app.innerHTML=`<div class="stage">${topRow()}
+  <div class="ask"><button class="round" data-act="hear" aria-label="Hear it again">${SPK}</button><span>Find the way to ${esc(p.name)}</span></div>
+  <div class="mz-wrap"><div class="maze" style="grid-template-columns:repeat(${N},1fr)">${W.map((c,i)=>`<button class="mc" data-act="mz" data-i="${i}" style="border-top-width:${c.n?4:0}px;border-bottom-width:${c.s?4:0}px;border-left-width:${c.w?4:0}px;border-right-width:${c.e?4:0}px">${i===at?`<span class="me">${GUIDE[K().guide].svg}</span>`:i===N*N-1?plushSVG(p):''}</button>`).join('')}</div>
+  <div class="pad"><button data-act="mzd" data-d="n" aria-label="Up">▲</button><div><button data-act="mzd" data-d="w" aria-label="Left">◀</button><button data-act="mzd" data-d="e" aria-label="Right">▶</button></div><button data-act="mzd" data-d="s" aria-label="Down">▼</button></div></div>
+ </div>`;
+ if(at===0&&!game.mz.said){game.mz.said=1;setTimeout(()=>say(game.q.say),250)}
+}
+function mazeMove(d){
+ const m=game.mz;if(!m||game.lock)return;const N=m.n,c=m.W[m.at];
+ if(c[d]){say(pick(['Bump! Try another way.','Oops, a wall!']));return}
+ m.at+=({n:-N,s:N,e:1,w:-1})[d];mazeScreen();
+ if(m.at===N*N-1){game.lock=true;const k=K();k.stars++;save();chrome('Maze',true,true);say(`You found ${m.p.name}!`);buddy('Hooray!');setTimeout(()=>{game.mz=null;next()},1800)}
+}
+function mazeTap(i){const m=game.mz;if(!m)return;const N=m.n,d=i===m.at-N?'n':i===m.at+N?'s':i===m.at+1&&i%N?'e':i===m.at-1&&m.at%N?'w':null;if(d)mazeMove(d)}
+
+/* --- Key Quest typing --- */
+const KB=['qwertyuiop','asdfghjkl;','zxcvbnm'];
+const FING={q:1,a:1,z:1,w:2,s:2,x:2,e:3,d:3,c:3,r:4,f:4,v:4,t:4,g:4,b:4,y:5,h:5,n:5,u:5,j:5,m:5,i:6,k:6,o:7,l:7,p:8,';':8};
+function typeScreen(){
+ view='play';chrome('Key Quest',true,true);buddy('');
+ const q=game.q;game.pos=game.pos||0;const nx=q.text[game.pos]||'';
+ if(!game.ts)game.ts=Date.now();
+ app.innerHTML=`<div class="stage">${topRow()}
+  <div class="ask"><button class="round" data-act="hear" aria-label="Hear it again">${SPK}</button><span>Type it on the keyboard</span></div>
+  <div class="typer">${q.text.split('').map((c,i)=>`<i class="${i<game.pos?'ok':i===game.pos?'cur':''}">${c===' '?'&nbsp;':esc(c)}</i>`).join('')}</div>
+  <div class="kb">${KB.map(r=>`<div>${r.split('').map(c=>`<i class="f${FING[c]} ${c===nx?'nx':''}">${esc(c)}</i>`).join('')}</div>`).join('')}<div><i class="sp ${nx===' '?'nx':''}">space</i></div></div>
+  <p class="hint">${skill(K(),'type').lvl===1?'Keep your fingers on the home row: a s d f and j k l ;':''}${game.stat?esc(game.stat):''}</p>
+ </div>`;
+}
+function typeKey(e){
+ if(view==='play'&&game&&GAMES[game.id].maze){const d={ArrowUp:'n',ArrowDown:'s',ArrowLeft:'w',ArrowRight:'e'}[e.key];if(d){e.preventDefault();mazeMove(d)}return}
+ if(view!=='play'||!game||!game.q||game.q.kind!=='type'||game.lock)return;
+ const ch=e.key.length===1?e.key.toLowerCase():null;if(!ch)return;e.preventDefault();
+ const q=game.q,want=q.text[game.pos];game.keys=(game.keys||0)+1;
+ if(ch===want){game.pos++;game.hits=(game.hits||0)+1;
+  if(game.pos>=q.text.length){const k=K();const mins=(Date.now()-game.ts)/60000,wpm=Math.round(q.text.length/5/Math.max(mins,.01)),acc=Math.round(100*game.hits/game.keys);
+   game.stat=` ${wpm} words a minute, ${acc}% right.`;typeScreen();game.pos=0;game.ts=0;game.hits=0;game.keys=0;game.q.good=acc>=90?'Great typing!':'Nice! Keep practicing.';game.wrong=acc>=90?0:1;right();return}
+  typeScreen()}
+ else{game.typeMiss=(game.typeMiss||0)+1;const c=app.querySelector('.typer .cur');c&&(c.classList.remove('no'),void c.offsetWidth,c.classList.add('no'))}
+}
+document.addEventListener('keydown',typeKey);
+
 /* --- Puzzles: drag pieces onto the picture --- */
 const GRID=[[2,1],[2,2],[3,2],[3,3]];
 function puzzleScreen(){
@@ -246,7 +311,7 @@ app.addEventListener('pointerup',endDrag);app.addEventListener('pointercancel',e
 /* ---------- rewards ---------- */
 function winScreen(){
  view='win';const k=K();
- if(GAMES[game.id].puzzle){const sk=skill(k,'puz');if(sk.lvl<GAMES.puz.max){sk.lvl++;toast(`Level ${sk.lvl}!`)}}
+ for(const g of ['puz','maze'])if(game.id===g){const sk=skill(k,g);if(sk.lvl<GAMES[g].max){sk.lvl++;toast(`Level ${sk.lvl}!`)}}
  const left=PLUSH.filter(p=>!k.plush.includes(p.id));
  const got=left.length?pick(left):null;
  if(got)k.plush.push(got.id);else k.stars+=5;
@@ -293,7 +358,7 @@ function parentScreen(msg){
   <div><label for="u${i}">Guide and world</label><select id="u${i}">${uopt(k)}</select></div>
   <div><label>Progress</label><p style="margin:10px 0 0">${k.stars} stars, ${k.plush.length} friends, ${k.tickets} stories saved</p></div></div>
   <label>Game levels (they also move up and down on their own)</label>
-  <div class="levels">${(reader(k)?BIG_GAMES:LITTLE_GAMES).map(g=>`<div class="step"><span>${GAMES[g].name}</span><span style="display:flex;gap:6px;align-items:center"><button data-act="plv" data-id="${k.id}" data-g="${g}" data-d="-1" aria-label="Lower">−</button><b>${skill(k,g).lvl}</b><button data-act="plv" data-id="${k.id}" data-g="${g}" data-d="1" aria-label="Higher">+</button></span></div>`).join('')}</div>
+  <div class="levels">${gamesFor(k).map(g=>`<div class="step"><span>${GAMES[g].name}</span><span style="display:flex;gap:6px;align-items:center"><button data-act="plv" data-id="${k.id}" data-g="${g}" data-d="-1" aria-label="Lower">−</button><b>${skill(k,g).lvl}</b><button data-act="plv" data-id="${k.id}" data-g="${g}" data-d="1" aria-label="Higher">+</button></span></div>`).join('')}</div>
   <div class="row"><button class="btn" data-act="gift" data-id="${k.id}">Give a bonus story</button><button class="btn warn" data-act="reset" data-id="${k.id}">Reset progress</button>${S.kids.length>1?`<button class="btn warn" data-act="del" data-id="${k.id}">Remove child</button>`:''}</div>`).join('')}
  ${S.kids.length<8?'<div class="row" style="margin-top:18px"><button class="btn" data-act="addkid">+ Add a child</button></div>':''}
  <p class="note">Changing a grade restarts that child's game levels at the new grade's challenge level. Games for grades 3 to 6 arrive in upcoming updates.</p>
@@ -323,6 +388,8 @@ document.addEventListener('click',e=>{
  else if(act==='mic')listen(t);
  else if(act==='hearword')say(game.q.word);
  else if(act==='tile')tapTile(+t.dataset.i);
+ else if(act==='mzd')mazeMove(t.dataset.d);
+ else if(act==='mz')mazeTap(+t.dataset.i);
  else if(act==='untile'){if(!game.lock){game.typed.pop();spellScreen()}}
  else if(act==='saidit'){if(!game.lock){game.wrong=Math.max(game.wrong,1);right()}}
  else if(act==='shelf')shelfScreen(t.dataset.new);

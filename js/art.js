@@ -100,3 +100,9 @@ const shape=(s,c)=>`<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="${COL
 const COINS={penny:{v:1,r:34,c:'#C8794A',e:'#9a5530'},nickel:{v:5,r:38,c:'#C9CED6',e:'#9aa3ad'},dime:{v:10,r:30,c:'#D8DCE2',e:'#9aa3ad'},quarter:{v:25,r:44,c:'#C9CED6',e:'#8c96a3'}};
 const coin=(n,label=true)=>{const k=COINS[n];return `<svg viewBox="0 0 100 100" class="coin" aria-hidden="true"><circle cx="50" cy="50" r="${k.r}" fill="${k.c}" stroke="${k.e}" stroke-width="4"/><circle cx="50" cy="50" r="${k.r-7}" fill="none" stroke="${k.e}" stroke-width="1.5" stroke-dasharray="3 3"/>${label?`<text x="50" y="58" text-anchor="middle" font-size="${k.r*.62}" font-weight="700" fill="#4a3a2a" font-family="Fredoka,sans-serif">${k.v}¢</text>`:''}</svg>`};
 const tenFrame=(n,size=10)=>`<div class="frame" style="grid-template-columns:repeat(5,1fr)">${Array.from({length:size},(_,i)=>`<i class="${i<n?'on':''}"></i>`).join('')}</div>`;
+
+/* analog clock */
+const clock=(h,m)=>{const nums=Array.from({length:12},(_,i)=>{const a=(i+1)*Math.PI/6;return `<text x="${50+36*Math.sin(a)}" y="${54-36*Math.cos(a)}" text-anchor="middle" font-size="10" font-weight="700" fill="#1d2440" font-family="Fredoka,sans-serif">${i+1}</text>`}).join('');
+ const ticks=Array.from({length:60},(_,i)=>`<line x1="50" y1="6" x2="50" y2="${i%5?8:10}" stroke="#8b93b0" stroke-width="${i%5?.6:1.4}" transform="rotate(${i*6} 50 50)"/>`).join('');
+ const ha=((h%12)+m/60)*30,ma=m*6;
+ return `<svg viewBox="0 0 100 100" class="clock" aria-hidden="true"><circle cx="50" cy="50" r="47" fill="#fff" stroke="#3D8BFD" stroke-width="5"/>${ticks}${nums}<line x1="50" y1="50" x2="50" y2="27" stroke="#1d2440" stroke-width="4.5" stroke-linecap="round" transform="rotate(${ha} 50 50)"/><line x1="50" y1="50" x2="50" y2="15" stroke="#FF6F61" stroke-width="3" stroke-linecap="round" transform="rotate(${ma} 50 50)"/><circle cx="50" cy="50" r="3.5" fill="#1d2440"/></svg>`};

@@ -206,6 +206,61 @@ function genCoin(l){
  return {key:'s'+set.join(),say:'How much money is this? Count it up!',head:'How much money?',vis:`<div class="coins">${set.map(c=>coin(c,l<5)).join('')}</div>`,opts:shuffle([...o]).map(v=>({v:v+'¢',h:v+'¢'})),ans:tot+'¢',good:`Yes! ${tot} cents!`};
 }
 
+/* ---------- Wave 1 part B ---------- */
+/* Clock Shop */
+const tstr=(h,m)=>`${h}:${String(m).padStart(2,'0')}`;
+function genClock(l){
+ const h=rnd(1,12);let m=0;
+ if(l===2)m=pick([0,30]);else if(l===3)m=pick([0,15,30,45]);else if(l===4)m=rnd(0,11)*5;else if(l>=5)m=rnd(0,59);
+ if(l===6){const add=pick([1,2,3]),am=pick([0,15,30]);let h2=h+add,m2=m+am;if(m2>=60){m2-=60;h2++}h2=((h2-1)%12)+1;
+  const ans=tstr(h2,m2),o=new Set([ans]);while(o.size<3){o.add(tstr(((h2+rnd(-2,2)+11)%12)+1,pick([m2,(m2+30)%60,(m2+15)%60])))}
+  const span=`${add} hour${add>1?'s':''}${am?' and '+am+' minutes':''}`;
+  return {key:`e${h}${m}${add}${am}`,say:`The clock says ${tstr(h,m)}. What time will it be in ${span}?`,head:`What time in <b class="hi">${span}</b>?`,vis:`<div class="pic sm">${clock(h,m)}</div>`,opts:txt(shuffle([...o])),ans,good:`Yes! ${ans}!`}}
+ const ans=tstr(h,m),o=new Set([ans]);
+ o.add(tstr(((h%12)+1),m));o.add(tstr(h,(m+30)%60));if(l>=4)o.add(tstr(h,(m+5)%60));
+ const opts=shuffle([...o]).slice(0,l>=4?4:3);if(!opts.includes(ans))opts[0]=ans;
+ return {key:'c'+ans,say:'What time does the clock show?',head:'What time is it?',vis:`<div class="pic sm">${clock(h,m)}</div>`,opts:txt(shuffle(opts)),ans,cols:opts.length,good:`Yes! It's ${ans}!`};
+}
+
+/* Fact Race: quick facts against the clock */
+function genFact(l){
+ let a,b,op,ans;
+ if(l===1){a=rnd(0,10);b=rnd(0,10-a);op='+';ans=a+b}
+ else if(l===2){a=rnd(1,10);b=rnd(0,a);op='−';ans=a-b}
+ else if(l===3){if(Math.random()<.5){a=rnd(2,10);b=rnd(2,10);op='+';ans=a+b}else{a=rnd(10,20);b=rnd(1,10);op='−';ans=a-b}}
+ else if(l===4){a=pick([2,5,10]);b=rnd(1,10);op='×';ans=a*b}
+ else if(l===5){a=rnd(2,10);b=rnd(2,10);op='×';ans=a*b}
+ else{b=rnd(2,10);ans=rnd(2,10);a=b*ans;op='÷'}
+ if(Math.random()<.5&&(op==='+'||op==='×'))[a,b]=[b,a];
+ const word={'+':'plus','−':'minus','×':'times','÷':'divided by'}[op];
+ return {key:a+op+b,timed:true,say:`${a} ${word} ${b}`,head:`${a} ${op} ${b} = ?`,opts:numOpts(ans,4),ans:String(ans),cols:4,good:pick(['Yes!','Zoom!','Got it!','Speedy!'])};
+}
+
+/* Story Questions: short original passages */
+const STORIES={
+ 1:[{t:'Mia has a red kite. She runs fast. The kite goes up, up, up! It is as high as a bird.',q:[['What color is the kite?','red','blue','green'],['How high does the kite go?','as high as a bird','as low as a bug','under the bed']]},
+  {t:'Sam the pup is wet. He jumped in the pond to get his ball. Now he shakes and shakes.',q:[['Why is Sam wet?','he jumped in the pond','it is snowing','he took a bath'],['What did Sam want?','his ball','a bone','a nap']]},
+  {t:'The sun is hot. Ben sits in the shade of a big tree. He drinks a cup of cold milk.',q:[['Where does Ben sit?','in the shade of a tree','on the hot sand','in a car'],['What does Ben drink?','cold milk','hot soup','juice']]},
+  {t:'Kit the cat naps in a box. A bug lands on her nose. Kit wakes up and sneezes!',q:[['Where does Kit nap?','in a box','on a bed','in a tree'],['What woke Kit up?','a bug on her nose','a loud bell','the rain']]},
+  {t:'It is fall. The leaves are red and gold. Nan and Pop rake them into a big pile. Then they jump in!',q:[['What season is it?','fall','summer','spring'],['What do they do with the pile?','jump in it','eat it','paint it']]}],
+ 2:[{t:'Rosa wanted to grow a sunflower. She planted a seed in a sunny spot and watered it every day. After many weeks, the flower was taller than Rosa!',q:[['What did Rosa do every day?','watered the seed','picked the flower','moved the pot'],['What happened at the end?','the flower grew taller than Rosa','the seed blew away','Rosa ate the flower']]},
+  {t:'Leo the turtle was slow, but he never gave up. When the big race began, the rabbit stopped for a nap. Leo kept walking, one step at a time, and crossed the finish line first.',q:[['Why did Leo win?','he kept going and never stopped','he ran the fastest','the rabbit let him'],['What lesson does the story teach?','do not give up','always take a nap','rabbits are slow']]},
+  {t:'Every night, Ava looks at the moon from her window. Some nights it is a thin smile. Other nights it is a big round circle. Ava draws a picture of it each time.',q:[['What does Ava notice about the moon?','it changes shape','it is always round','it is green'],['What does Ava do each night?','draws the moon','reads a book','feeds her fish']]},
+  {t:'Jay and his grandpa went fishing on the bayou. They sat quietly for a long time. Suddenly the line pulled hard! Jay reeled in a big catfish, and Grandpa cheered.',q:[['Where did they go fishing?','on the bayou','in the ocean','at the pool'],['How did Grandpa feel at the end?','proud and happy','sad','sleepy']]}],
+ 3:[{t:'Pelicans are Louisiana\'s state bird. A brown pelican dives into the water from high in the air. It scoops up fish in the stretchy pouch under its beak, drains the water, and swallows the fish whole. Years ago, there were very few pelicans left, but people worked hard to protect them, and now there are many again.',q:[['How does a pelican catch fish?','it dives and scoops them in its pouch','it uses a net','it waits on the beach'],['Why are there more pelicans now?','people protected them','they learned to swim','it got colder']]},
+  {t:'Maya\'s robot, Bolt, could only follow exact steps. When Maya said "make a sandwich," Bolt just stood still. So she wrote clear steps: get two slices of bread, spread peanut butter, then press them together. Bolt made a perfect sandwich, and Maya learned that computers need very clear instructions.',q:[['Why did Bolt stand still at first?','the instruction was not clear enough','Bolt was sleeping','there was no bread'],['What did Maya learn?','computers need clear steps','robots love sandwiches','bread is hard to find']]},
+  {t:'A hurricane is a giant storm that forms over warm ocean water. Its winds spin in a huge circle around a calm center called the eye. Before a hurricane, families in Louisiana gather water, food, and flashlights, and some move away from the coast to stay safe.',q:[['Where do hurricanes form?','over warm ocean water','in the mountains','in deserts'],['What is the calm center of a hurricane called?','the eye','the tail','the arm']]}]
+};
+function genStory(l){
+ const s=pick(STORIES[l]),[q,a,...x]=pick(s.q);
+ return {key:q,say:'Read the story, then answer the question. Tap a word to hear it. '+q,head:'Read the story',vis:`<div class="story">${tapWords(s.t)}</div><p class="sq">${esc0(q)}</p>`,opts:txt(shuffle([a,...x])),ans:a,ocls:'word sm',good:'Yes! Great reading!'};
+}
+const esc0=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+
+/* Key Quest typing */
+const KEYS={1:'fjdksla'.split(''),2:['as','sad','dad','fall','ask','lad','add','salad','flask','glad'],3:['we','the','your','tree','pet','ride','water','quiet','toy','write'],4:['cat','zebra','box','van','map','moon','jump','quick','music','pizza'],5:['the cat sat','i like to read','we can jump high','my dog is fast','the sun is hot']};
+function genType(l){const t=pick(KEYS[l]);return {key:t,kind:'type',text:t,say:l===1?`Press the ${t} key.`:'Type what you see.'}}
+
 const GAMES={
  word:{name:'Word Match',max:4,gen:genWord},
  phon:{name:'Sound It Out',max:5,gen:genPhon},
@@ -222,6 +277,12 @@ const GAMES={
  sci:{name:'Science Lab',max:5,gen:genSci},
  rhy:{name:'Rhyme Time',max:3,gen:genRhy},
  ten:{name:'Make Ten',max:5,gen:genTen},
- coin:{name:'Coin Shop',max:5,gen:genCoin}
+ coin:{name:'Coin Shop',max:5,gen:genCoin},
+ clock:{name:'Clock Shop',max:6,gen:genClock},
+ fact:{name:'Fact Race',max:6,gen:genFact},
+ story:{name:'Story Questions',max:3,gen:genStory},
+ maze:{name:'Maze',max:4,maze:true},
+ type:{name:'Key Quest',max:5,gen:genType}
 };
-const BIG_GAMES=['word','phon','sight','read','say','spell','math','ten','coin','pat','sci','rhy'],LITTLE_GAMES=['let','rhy','puz','cnt','shp','sci'];
+const BIG_GAMES=['word','phon','sight','read','story','say','spell','type','math','fact','ten','coin','clock','pat','sci','rhy'],LITTLE_GAMES=['let','rhy','puz','maze','cnt','shp','sci'];
+const MIN_GRADE={type:'2'};
