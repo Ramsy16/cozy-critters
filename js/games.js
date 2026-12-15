@@ -150,6 +150,62 @@ function genShp(l){
  return {key:s+c,say:`Tap the ${c} ${s}.`,head:'Listen and tap',ocls:'card',cols:4,opts:shuffle(items).map(([a,b])=>({v:a+'-'+b,h:shape(a,b)})),ans:s+'-'+c,good:`Yes! The ${c} ${s}!`};
 }
 
+/* ---------- Wave 1 part A ---------- */
+/* Spell It: hear a word, tap letter tiles */
+const SPELL={1:['cat','dog','pig','fox','sun','hat','cup','bus','bed','box'],2:['map','sit','hen','mop','bug','jet','fan','lip','pot','rug','web','zip'],3:['ship','fish','chin','bath','duck','shop','much','with','that','chop'],4:['frog','stop','clap','swim','crab','drum','flag','snack','spin','plum'],5:['cake','kite','bone','cube','rope','bike','game','home','snake','smile'],6:['rain','boat','seed','play','feet','coat','tree','moon','light','train']};
+function genSpell(l){
+ const w=pick(SPELL[l]),extra=shuffle('abcdefghijklmnoprstuw'.split('').filter(c=>!w.includes(c))).slice(0,l<3?2:3);
+ return {key:w,kind:'spell',word:w,tiles:shuffle([...w.split(''),...extra]),pic:(P[w]||ICONS[w])?pic(w):'',say:`Spell ${w}. ${w}.`};
+}
+
+/* Science Lab / Little Explorers */
+const SCI={
+ 1:[['Which one lives in the water?','fish','cat','bus'],['Which one can fly?','owl','pig','car'],['Which one do we see at night?','moon','sun','apple'],['Which one grows from a seed?','tree','ball','car'],['Which one hops?','frog','fish','egg'],['Which one lives where it is icy and cold?','penguin','lion','pig'],['Which baby comes out of an egg?','owl','dog','cat'],['Which one floats on water?','boat','spoon','car'],['Which one makes honey?','bee','dog','fish'],['Which one has a long trunk?','elephant','lion','fox'],['Which one is hot?','sun','moon','egg'],['Which one is a bug?','bee','bear','bus']],
+ 2:[['What makes a ball move?','a push','a nap','a song'],['What warms the ground?','the sun','the moon','a star'],['What do plants need to grow?','water and sun','toys','cake'],['What do animals need to live?','food and water','a car','a hat'],['It is raining. What should you wear?','a raincoat','a swimsuit','sunglasses'],['A harder push makes a ball go...','faster','slower','purple'],['Which one is a living thing?','a tree','a car','a ball'],['Where would a fish live?','a pond','a desert','a tree'],['What keeps you cooler on a sunny day?','shade','a blanket','hot cocoa'],['Why do we check the weather report?','to get ready for storms','to bake a cake','to find our shoes'],['Which way does a pull move things?','toward you','away from you','up to the sky'],['Where do squirrels keep food for winter?','in a hiding spot','in the ocean','in the sun']],
+ 3:[['What makes sound?','vibrations','colors','shadows'],['We see things when ___ shines on them.','light','sound','wind'],['Which plant part drinks water from the soil?','roots','flowers','leaves'],['Which plant part makes seeds?','the flower','the root','the stem'],['Why do baby birds cheep?','to ask for food','to fall asleep','to swim'],['When does the sun set?','in the evening','in the morning','at lunch'],['Which season has the most daylight?','summer','winter','fall'],['Does the moon look the same every night?','no, it changes shape','yes, always','only on Tuesdays'],['Why does a cactus have spines?','to stay safe from animals','to swim','to sing'],['A baby animal looks most like...','its parents','a rock','a car'],['What happens when you block light?','a shadow forms','it gets louder','it rains'],['Where does the sun rise?','in the east','in the west','under the sea']],
+ 4:[['Ice melts when it gets...','warm','cold','dark'],['Water that freezes turns into...','ice','steam','sand'],['Which is best for a rain jacket?','waterproof plastic','paper','a cotton towel'],['How do bees help flowers?','they carry pollen','they eat petals','they dig holes'],['How can seeds travel?','stuck to animal fur','by email','on a school bus'],['Water slowly wearing away land is called...','erosion','freezing','melting'],['Which change happens fast?','an earthquake','a canyon forming','a mountain growing'],['Plants use sunlight to...','make food','sleep','swim'],['Which habitat is hot and dry?','a desert','the ocean','a rainforest'],['Can melted chocolate turn solid again?','yes, when it cools','no, never','only if you sing'],['Which habitat has the most kinds of living things?','a rainforest','a parking lot','a sandbox'],['What can stop a hill from washing away?','plants and their roots','more rain','a bigger hill']],
+ 5:[['A magnet sticks to...','a paper clip','a wooden spoon','a plastic cup'],['Two north poles of magnets will...','push apart','pull together','melt'],['What is a frog before it grows legs?','a tadpole','a caterpillar','a chick'],['A butterfly starts its life as...','an egg','a cocoon','a flower'],['Fossils teach us about...','living things from long ago','tomorrow\'s weather','music'],['Balanced forces make a still object...','stay still','speed up','disappear'],['Which storm brings strong winds and floods to Louisiana?','a hurricane','an avalanche','a volcano'],['Climate means...','the usual weather over many years','today\'s temperature','one rainy day'],['Animals with fur, that feed babies milk, are...','mammals','reptiles','insects'],['Why do some animals in a group look different?','traits vary','they are wearing costumes','the sun changes them'],['How can people stay safe in a flood?','move to higher ground','swim in the street','hide in the basement'],['What helps a pelican catch fish?','its pouch beak','its tiny feet','its feathers color']]
+};
+function genSci(l){
+ const [q,a,...x]=pick(SCI[l]);const opts=shuffle([a,...x]);
+ const picOpts=l===1;
+ return {key:q,say:q+(l<=2?' '+opts.join(', or ')+'?':''),head:q,ocls:picOpts?'card':'word sm',
+  opts:opts.map(o=>({v:o,h:picOpts?pic(o):o})),ans:a,good:pick([`Yes! ${l===1?'The '+a:a}!`,'You are a great scientist!','Correct, explorer!'])};
+}
+
+/* Rhyme Time */
+const RHYME=[['cat','hat'],['fox','box'],['star','car'],['dog','frog'],['cake','snake'],['moon','spoon'],['tree','bee'],['bear','pear']].filter(r=>(P[r[0]]||ICONS[r[0]])&&(P[r[1]]||ICONS[r[1]]));
+const RHW=[['sing','ring','sun','sat'],['fun','run','fan','fox'],['cap','map','cup','cot'],['bed','red','bad','bud'],['pig','wig','peg','pin'],['hop','top','hip','hug'],['light','night','lift','lot'],['cake','lake','cook','kick'],['bug','rug','bag','big'],['hen','ten','hat','him']];
+function genRhy(l){
+ if(l<=2){const [a,b]=pick(RHYME);const others=shuffle([...Object.keys(ICONS),...['cat','dog','pig','fox','owl','lion','bear']].filter(w=>!RHYME.some(r=>r.includes(w)&&r.includes(a))&&w!==a&&w!==b)).slice(0,l===1?2:3);
+  return {key:a,say:`Which one rhymes with ${a}?`,head:`What rhymes with <b class="hi">${a}</b>?`,vis:`<div class="pic sm">${pic(a)}</div>`,ocls:'card',cols:l===1?3:4,
+   opts:shuffle([b,...others]).map(o=>({v:o,h:pic(o)})),ans:b,good:`Yes! ${a}, ${b}!`}}
+ const [a,b,...x]=pick(RHW);
+ return {key:a,say:`Which word rhymes with ${a}?`,head:`What rhymes with <b class="hi">${a}</b>?`,ocls:'word',opts:txt(shuffle([b,...x])),ans:b,good:`Yes! ${a}, ${b}!`};
+}
+
+/* Make Ten */
+function genTen(l){
+ if(l<=2){const size=l===1?5:10,n=rnd(1,size-1),ans=size-n;
+  return {key:`f${size}-${n}`,say:`How many more dots make ${size}?`,head:`How many more make <b class="hi">${size}</b>?`,vis:tenFrame(n,size),opts:numOpts(ans),ans:String(ans),good:`Yes! ${n} and ${ans} make ${size}!`}}
+ const T=l===3?10:l===4?20:100,n=l===5?rnd(1,9)*10:rnd(1,T-1),ans=T-n;
+ return {key:`t${T}-${n}`,say:`${n} plus what makes ${T}?`,head:`${n} + <span class="q">?</span> = ${T}`,opts:numOpts(ans,l>=4?4:3),ans:String(ans),good:`Yes! ${n} and ${ans} make ${T}!`};
+}
+
+/* Coin Shop */
+const CN=Object.keys(COINS);
+function genCoin(l){
+ if(l===1){const t=pick(CN);return {key:'n'+t,say:`Which one is a ${t}?`,head:`Find the <b class="hi">${t}</b>`,ocls:'card',cols:4,opts:shuffle(CN).map(c=>({v:c,h:coin(c)})),ans:t,good:`Yes! That's a ${t}!`}}
+ if(l===2){const t=pick(CN),v=COINS[t].v;return {key:'v'+t,say:`How much is a ${t} worth?`,head:`How much is a <b class="hi">${t}</b>?`,vis:`<div class="coins">${coin(t,false)}</div>`,opts:txt(shuffle(CN.map(c=>COINS[c].v+'¢'))),ans:v+'¢',cols:4,good:`Yes! A ${t} is ${v} cents!`}}
+ let set;
+ if(l===3){const t=pick(['penny','nickel','dime']),n=rnd(2,5);set=Array(n).fill(t)}
+ else{const max=l===4?50:100;do{set=Array.from({length:rnd(2,l===4?4:6)},()=>pick(CN))}while(set.reduce((a,c)=>a+COINS[c].v,0)>max)}
+ set.sort((a,b)=>COINS[b].v-COINS[a].v);
+ const tot=set.reduce((a,c)=>a+COINS[c].v,0);
+ const o=new Set([tot]);for(const d of shuffle([1,5,10,-1,-5,-10,25]))if(o.size<3&&tot+d>0)o.add(tot+d);
+ return {key:'s'+set.join(),say:'How much money is this? Count it up!',head:'How much money?',vis:`<div class="coins">${set.map(c=>coin(c,l<5)).join('')}</div>`,opts:shuffle([...o]).map(v=>({v:v+'¢',h:v+'¢'})),ans:tot+'¢',good:`Yes! ${tot} cents!`};
+}
+
 const GAMES={
  word:{name:'Word Match',max:4,gen:genWord},
  phon:{name:'Sound It Out',max:5,gen:genPhon},
@@ -161,6 +217,11 @@ const GAMES={
  let:{name:'Letters',max:6,gen:genLet},
  puz:{name:'Puzzles',max:4,puzzle:true},
  cnt:{name:'Counting',max:5,gen:genCnt},
- shp:{name:'Shapes & Colors',max:5,gen:genShp}
+ shp:{name:'Shapes & Colors',max:5,gen:genShp},
+ spell:{name:'Spell It',max:6,gen:genSpell},
+ sci:{name:'Science Lab',max:5,gen:genSci},
+ rhy:{name:'Rhyme Time',max:3,gen:genRhy},
+ ten:{name:'Make Ten',max:5,gen:genTen},
+ coin:{name:'Coin Shop',max:5,gen:genCoin}
 };
-const BIG_GAMES=['word','phon','sight','read','say','math','pat'],LITTLE_GAMES=['let','puz','cnt','shp'];
+const BIG_GAMES=['word','phon','sight','read','say','spell','math','ten','coin','pat','sci','rhy'],LITTLE_GAMES=['let','rhy','puz','cnt','shp','sci'];
