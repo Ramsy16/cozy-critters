@@ -30,8 +30,32 @@ function pickVoice(){
  for(const p of PREF){const v=VOICES.find(x=>p.test(x.name));if(v)return v}
  return VOICES.find(v=>v.lang==='en-US')||VOICES[0]||null;
 }
-function say(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);const v=pickVoice();if(v)u.voice=v;u.lang=v?v.lang:'en-US';u.pitch=S.pitch||1.45;u.rate=S.rate||.95;speechSynthesis.speak(u)}catch(e){}}
-let kid=null,game=null,view='pick',gateAns=0,drag=null;
+function tts(t,done){try{const u=new SpeechSynthesisUtterance(t);const v=pickVoice();if(v)u.voice=v;u.lang=v?v.lang:'en-US';u.pitch=S.pitch||1.45;u.rate=S.rate||.95;if(done){u.onend=done;u.onerror=done}speechSynthesis.speak(u)}catch(e){done&&done()}}
+/* recorded voice (Matilda): whole-sentence clip, else word clips, else device voice */
+let CLIPS=null,vtok=0,vaud=null;
+fetch('audio/index.json').then(r=>r.json()).then(j=>{CLIPS=j}).catch(()=>{});
+const vnorm=t=>t.toLowerCase().replace(/¢/g,'').replace(/[^a-z0-9' ]/g,' ').replace(/\s+/g,' ').trim();
+const vsplit=t=>t.split(/(?<=[.!?])\s+/).map(x=>x.trim()).filter(Boolean);
+function hush(){vtok++;if(vaud){try{vaud.pause()}catch(e){}vaud=null}try{speechSynthesis.cancel()}catch(e){}}
+function say(t){
+ hush();t=String(t||'').trim();if(!t)return;
+ if(S.voiceMode==='device'||!CLIPS){tts(t);return}
+ const parts=[];
+ for(const s of vsplit(t)){const k=vnorm(s);if(!k)continue;
+  if(CLIPS[k]){parts.push({f:CLIPS[k],t:s});continue}
+  const ws=k.split(' ');
+  if(ws.every(w=>CLIPS[w]))ws.forEach(w=>parts.push({f:CLIPS[w],t:w}));else parts.push({t:s});
+ }
+ const tok=vtok;let i=0;
+ const step=()=>{if(tok!==vtok||i>=parts.length)return;const p=parts[i++];
+  if(!p.f){tts(p.t,step);return}
+  const a=new Audio('audio/'+p.f);vaud=a;let gone=false;
+  const fail=()=>{if(gone||tok!==vtok)return;gone=true;tts(p.t,step)};
+  a.onended=()=>{if(!gone){gone=true;step()}};a.onerror=fail;a.play().catch(fail);
+ };
+ step();
+}
+let hiSay='',kid=null,game=null,view='pick',gateAns=0,drag=null;
 const K=()=>S.kids.find(k=>k.id===kid);
 const reader=k=>k.grade!=='PK';
 const gname=id=>id==='sci'&&kid&&!reader(K())?'Little Explorers':GAMES[id].name;
@@ -88,7 +112,7 @@ function homeScreen(){
  const left=k.tickets;
  const games=gamesFor(k).map(id=>`<button class="tile" style="background:${TILE[id].col}" data-act="play" data-g="${id}" data-say="${GAMES[id].name}">
    <span class="tag">Level ${skill(k,id).lvl}</span><span class="g">${TILE[id].g}</span><span><b>${gname(id)}</b><br><small>${TILE[id].s}</small></span></button>`).join('');
- const hi=pick([`Hi ${k.name}! What should we learn today?`,`Welcome back, ${k.name}! Pick a game.`,`Ready, ${k.name}? Let's earn a new friend!`]);
+ const hiN=rnd(0,2),hi=[`Hi ${k.name}! What should we learn today?`,`Welcome back, ${k.name}! Pick a game.`,`Ready, ${k.name}? Let's earn a new friend!`][hiN];hiSay=['Hi! What should we learn today?','Welcome back! Pick a game.',"Ready? Let's earn a new friend!"][hiN];
  app.innerHTML=`<div class="hello"><span class="gart">${GUIDE[k.guide].svg}</span><p class="bubble">${esc(hi)}</p></div><div class="tiles">${games}
   <button class="tile" style="background:#7B6CF6" data-act="story"><span class="g">${BOOK}</span><span><b>Story Time</b><br><small>${left} ${left===1?'story':'stories'} ready</small></span></button>
   <button class="tile" style="background:#FF9F43" data-act="shelf"><span class="g">${SHELF}</span><span><b>My Shelf</b><br><small>${k.plush.length} of ${PLUSH.length} friends</small></span></button></div>`;
@@ -177,7 +201,7 @@ function heard(alts,w){
 }
 function listen(btn){
  if(game.lock||rec)return;
- try{speechSynthesis.cancel()}catch(e){}
+ hush()
  try{rec=new SR()}catch(e){game.noMic=true;return sayScreen()}
  rec.lang='en-US';rec.maxAlternatives=5;rec.interimResults=false;
  btn.classList.add('live');$('#hint').textContent='Listening…';
@@ -362,8 +386,9 @@ function parentScreen(msg){
   <div class="row"><button class="btn" data-act="gift" data-id="${k.id}">Give a bonus story</button><button class="btn warn" data-act="reset" data-id="${k.id}">Reset progress</button>${S.kids.length>1?`<button class="btn warn" data-act="del" data-id="${k.id}">Remove child</button>`:''}</div>`).join('')}
  ${S.kids.length<8?'<div class="row" style="margin-top:18px"><button class="btn" data-act="addkid">+ Add a child</button></div>':''}
  <p class="note">Changing a grade restarts that child's game levels at the new grade's challenge level. Games for grades 3 to 6 arrive in upcoming updates.</p>
- <h3>Voice</h3><p>Pick the voice that reads to the kids. Voices come from this Chromebook.</p>
- <div class="fld"><div><label for="vv">Voice</label><select id="vv"><option value="">Automatic (cutest available)</option>${VOICES.map(v=>`<option value="${esc(v.name)}" ${v.name===S.voice?'selected':''}>${esc(v.name)}</option>`).join('')}</select></div>
+ <h3>Voice</h3><p>Matilda is the recorded storybook voice. Anything she hasn't recorded is read by the Chromebook voice below.</p>
+ <div class="fld"><div><label for="vm">Who reads</label><select id="vm"><option value="" ${S.voiceMode!=='device'?'selected':''}>Matilda (recorded)</option><option value="device" ${S.voiceMode==='device'?'selected':''}>Chromebook voice only</option></select></div></div>
+ <div class="fld"><div><label for="vv">Chromebook voice</label><select id="vv"><option value="">Automatic (cutest available)</option>${VOICES.map(v=>`<option value="${esc(v.name)}" ${v.name===S.voice?'selected':''}>${esc(v.name)}</option>`).join('')}</select></div>
  <div><label for="vp">Cuteness (pitch)</label><input id="vp" type="range" min="1" max="2" step="0.05" value="${S.pitch||1.45}"><label for="vr">Speed</label><input id="vr" type="range" min="0.7" max="1.2" step="0.05" value="${S.rate||.95}"></div></div>
  <div class="row"><button class="btn" data-act="vtest">Test the voice</button></div>
  <h3>Stories per day</h3><p>How many earned stories can be read each day. Kids keep earning more by finishing games.</p>
@@ -372,14 +397,14 @@ function parentScreen(msg){
  <p class="note" id="msg">${esc(msg||'')}</p>
  </div>`;
 }
-function readForm(){const vv=$('#vv');if(vv){S.voice=vv.value;S.pitch=+$('#vp').value;S.rate=+$('#vr').value}S.kids.forEach((k,i)=>{const n=$('#n'+i);if(!n)return;k.name=(n.value.trim()||k.name).slice(0,20);const g=$('#g'+i).value;if(g!==k.grade){k.grade=g;k.skills={}}k.guide=$('#u'+i).value})}
+function readForm(){const vv=$('#vv');if(vv){S.voiceMode=$('#vm').value;S.voice=vv.value;S.pitch=+$('#vp').value;S.rate=+$('#vr').value}S.kids.forEach((k,i)=>{const n=$('#n'+i);if(!n)return;k.name=(n.value.trim()||k.name).slice(0,20);const g=$('#g'+i).value;if(g!==k.grade){k.grade=g;k.skills={}}k.guide=$('#u'+i).value})}
 
 /* ---------- events ---------- */
 let resetArm=null;
 document.addEventListener('click',e=>{
  const t=e.target.closest('[data-act]');if(!t)return;
  const act=t.dataset.act;
- if(act==='kid'){kid=t.dataset.id;homeScreen();say($('.bubble').textContent)}
+ if(act==='kid'){kid=t.dataset.id;homeScreen();say(hiSay)}
  else if(act==='play')startGame(t.dataset.g);
  else if(act==='hear')say(game.q.say);
  else if(act==='ans')answer(t);
@@ -415,7 +440,7 @@ document.addEventListener('click',e=>{
  if(act!=='reset'&&act!=='del')resetArm=null;
 });
 $('#back').addEventListener('click',()=>{
- try{speechSynthesis.cancel()}catch(e){}
+ hush()
  if(rec){try{rec.abort()}catch(e){}rec=null}
  if(['play','win','shelf'].includes(view))homeScreen();
  else pickScreen();
