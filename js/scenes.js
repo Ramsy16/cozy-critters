@@ -293,3 +293,42 @@ return [
  {id:'rock',hit:[220,262,14],a:`<path d="M208 268q2-12 12-12t12 12z" fill="#6D4C41"/>`,b:`<path d="M208 268q2-12 12-12t12 12z" fill="#BA68C8"/>`}
  ]}
 ];})());
+
+/* Coloring-book style scene (Dec 19): black lines on white, changes are shapes not colors. */
+SCENES.push((()=>{
+const L='stroke="#222" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"';
+const W=`fill="#fff" ${L}`,N=`fill="none" ${L}`;
+const leaf=(x,y,a)=>`<g transform="rotate(${a} ${x} ${y})"><path d="M${x-9} ${y}q9-9 18 0q-9 9-18 0z" ${W}/><line x1="${x-9}" y1="${y}" x2="${x+9}" y2="${y}" ${L}/></g>`;
+let sp='';for(let i=0;i<=22;i++){const a=Math.PI*(1-i/22*.92),r=i%2?44:60;sp+=(i?'L':'M')+(195+r*1.1*Math.cos(a)).toFixed(1)+' '+(208-r*Math.sin(a)).toFixed(1)}
+const sunR=n=>`${Array.from({length:n},(_,i)=>`<line x1="350" y1="12" x2="350" y2="20" transform="rotate(${i*360/n} 350 40)" ${L}/>`).join('')}<circle cx="350" cy="40" r="14" ${W}/>`;
+return {id:'hedgehog',name:'Hedgehog Walk',line:1,
+ bg:`<rect width="400" height="300" fill="#fff"/>
+ <path d="M0 262q100-12 200-2t200-4" ${N}/>
+ <path d="M24 262V70q0-20 10-34M60 262V80q0-14 6-24" ${N}/><path d="M24 262q18-8 36 0" ${N}/>
+ <path d="M62 92q40-10 80-16M62 104q36-6 74-12" ${N}/>
+ <path d="M10 40q20-30 60-20q20-24 50-4q26 4 20 26q-30 14-60 6q-40 16-70-8z" ${W}/>
+ <path d="${sp}Z" ${W}/>
+ <ellipse cx="190" cy="216" rx="50" ry="26" ${W}/>
+ <path d="M226 192q32 4 38 18q-16 12-44 8" ${W}/>
+ <ellipse cx="170" cy="242" rx="10" ry="5" ${W}/><ellipse cx="214" cy="242" rx="10" ry="5" ${W}/>
+ <path d="M228 214q8 4 16 2" ${N}/>
+ <path d="M290 262v-60M320 262v-60M350 262v-60M380 262v-60M280 218h110M280 244h110" ${N}/>
+ <path d="M150 262v-14M156 262l4-12M144 262l-4-12" ${N}/>`,
+ busy:`${leaf(160,280,20)}${leaf(250,284,-30)}${leaf(20,284,10)}<circle cx="300" cy="110" r="2" fill="#222"/><circle cx="270" cy="140" r="2" fill="#222"/>`,
+ parts:[
+ {id:'nose',hit:[264,209,8],a:`<circle cx="264" cy="209" r="4" fill="#222"/>`,b:`<circle cx="264" cy="209" r="4" ${W}/>`},
+ {id:'eye',hit:[240,200,8],a:`<circle cx="240" cy="200" r="3" fill="#222"/>`,b:`<path d="M236 201q4 3 8 0" ${N}/>`},
+ {id:'apple1',hit:[178,150,14],a:`<circle cx="178" cy="152" r="11" ${W}/><path d="M178 141v-6" ${N}/>${leaf(186,136,-20)}`,b:`<circle cx="178" cy="152" r="11" ${W}/><path d="M178 141v-6" ${N}/>`},
+ {id:'apple2',hit:[210,150,14],a:`<circle cx="210" cy="152" r="10" ${W}/><path d="M210 142v-5" ${N}/>`,b:``},
+ {id:'mush',hit:[96,238,20],a:`<path d="M92 262v-18h10v18" ${W}/><path d="M78 246q19-30 38 0z" ${W}/><circle cx="90" cy="236" r="3" ${W}/><circle cx="102" cy="232" r="3" ${W}/><circle cx="106" cy="241" r="2.5" ${W}/>`,b:`<path d="M92 262v-18h10v18" ${W}/><path d="M78 246q19-30 38 0z" ${W}/><circle cx="90" cy="236" r="3" ${W}/><circle cx="106" cy="241" r="2.5" ${W}/>`},
+ {id:'mush2',hit:[128,254,12],a:`<path d="M126 262v-8h5v8" ${W}/><path d="M119 255q9-14 18 0z" ${W}/>`,b:``},
+ {id:'hollow',hit:[42,150,14],a:`<ellipse cx="42" cy="150" rx="7" ry="11" ${W}/><ellipse cx="42" cy="152" rx="3" ry="6" fill="#222"/>`,b:``},
+ {id:'bird',hit:[112,66,18],a:`<path d="M100 76q0-16 14-16q10 0 12 8l8 2-8 3q-2 10-14 10z" ${W}/><circle cx="118" cy="66" r="1.8" fill="#222"/><path d="M106 72q6 4 10 0" ${N}/>`,b:`<path d="M100 76q0-16 14-16q10 0 12 8l8 2-8 3q-2 10-14 10z" ${W}/><circle cx="118" cy="66" r="1.8" fill="#222"/>`},
+ {id:'sun',hit:[350,40,28],a:sunR(10),b:sunR(7)},
+ {id:'cloud',hit:[230,44,28],a:`<path d="M206 56q-12 0-12-10t14-10q4-14 22-14q14 0 18 12q16-2 18 10q8 4 2 12z" ${W}/>`,b:`<path d="M214 56q-10 0-10-8t12-8q4-12 18-12q12 0 15 10q12 0 12 9q4 5 1 9z" ${W}/>`},
+ {id:'leaves',hit:[300,80,30],a:leaf(280,64,30)+leaf(312,96,-20)+leaf(322,60,60),b:leaf(280,64,30)+leaf(322,60,60)},
+ {id:'acorn',hit:[250,256,12],a:`<ellipse cx="250" cy="258" rx="6" ry="8" ${W}/><path d="M243 253q7-10 14 0z" ${W}/><path d="M246 251l8 0" ${N}/>`,b:`<ellipse cx="250" cy="258" rx="6" ry="8" ${W}/><path d="M243 253q7-10 14 0z" ${W}/>`},
+ {id:'snail',hit:[366,252,14],a:`<path d="M352 262h28q4 0 4-6" ${N}/><circle cx="364" cy="252" r="9" ${W}/><path d="M364 252m-4 0a4 4 0 1 1 4 4" ${N}/>`,b:`<path d="M352 262h28q4 0 4-6" ${N}/><circle cx="364" cy="252" r="9" ${W}/>`},
+ {id:'fence',hit:[340,230,16],a:`<path d="M330 262v-64l5-6 5 6v64" ${W}/>`,b:``},
+ {id:'spot',hit:[180,222,12],a:``,b:`<circle cx="180" cy="222" r="5" ${W}/>`}
+ ]}})());
