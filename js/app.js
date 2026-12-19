@@ -9,8 +9,8 @@ try{S=JSON.parse(localStorage.getItem(KEY))||fresh()}catch(e){S=fresh()}
 S.kids.forEach(k=>{k.skills=k.skills||{};if(!k.grade){k.grade=k.age>=4?'K':'PK';k.guide=k.age>=4?'luma':'neve'}});
 const GRADES={PK:'Pre-K',K:'Kindergarten','1':'1st grade','2':'2nd grade','3':'3rd grade','4':'4th grade','5':'5th grade','6':'6th grade'};
 /* advanced start: each grade begins a step or two ahead */
-const START={PK:{let:2,cnt:2,shp:2,rhy:1,sci:1,maze:1},K:{word:2,phon:2,sight:2,say:2,math:3,pat:2,spell:2,sci:2,rhy:3,ten:2,coin:2,clock:1,fact:1,story:1},
- '1':{word:3,phon:4,sight:3,read:2,say:3,math:5,pat:4,spell:4,sci:3,rhy:3,ten:4,coin:3,clock:2,fact:3,story:1},'2':{word:4,phon:5,sight:4,read:3,say:4,math:7,pat:5,spell:5,sci:4,rhy:3,ten:5,coin:5,clock:4,fact:4,story:2,type:1}};
+const START={PK:{let:2,cnt:2,shp:2,rhy:1,sci:1,maze:1},K:{diff:1,word:2,phon:2,sight:2,say:2,math:3,pat:2,spell:2,sci:2,rhy:3,ten:2,coin:2,clock:1,fact:1,story:1},
+ '1':{diff:2,word:3,phon:4,sight:3,read:2,say:3,math:5,pat:4,spell:4,sci:3,rhy:3,ten:4,coin:3,clock:2,fact:3,story:1},'2':{diff:3,word:4,phon:5,sight:4,read:3,say:4,math:7,pat:5,spell:5,sci:4,rhy:3,ten:5,coin:5,clock:4,fact:4,story:2,type:1}};
 const GR=['PK','K','1','2','3','4','5','6'];
 const gamesFor=k=>(reader(k)?BIG_GAMES:LITTLE_GAMES).filter(g=>!MIN_GRADE[g]||GR.indexOf(k.grade)>=GR.indexOf(MIN_GRADE[g]));
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -104,6 +104,7 @@ const TILE={
  clock:{g:'<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="#fff"/><path d="M32 32V16M32 32l10 6" stroke="#1d2440" stroke-width="5" stroke-linecap="round"/></svg>',s:'Tell time',col:'#7B6CF6'},
  fact:{g:'<svg viewBox="0 0 64 64"><path d="M36 4L12 36h16l-4 24 26-34H34z" fill="#FFE66D"/></svg>',s:'Fast facts',col:'#FF6F61'},
  story:{g:BOOK,s:'Read and think',col:'#3D8BFD'},
+ diff:{g:'<svg viewBox="0 0 64 64"><rect x="4" y="12" width="26" height="30" rx="5" fill="#fff"/><rect x="34" y="12" width="26" height="30" rx="5" fill="#FFE6A8"/><circle cx="40" cy="40" r="11" fill="none" stroke="#fff" stroke-width="5"/><path d="M48 48l10 10" stroke="#fff" stroke-width="6" stroke-linecap="round"/></svg>',s:'Look closely',col:'#E8569B'},
  maze:{g:'<svg viewBox="0 0 64 64"><path d="M8 8h48v48H8zM8 24h32M24 24v16M40 40h16M24 56V40" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"/></svg>',s:'Find the way',col:'#7B6CF6'},
  type:{g:'<svg viewBox="0 0 64 40"><rect x="2" y="4" width="60" height="32" rx="5" fill="#fff"/><g fill="#9C6ADE">'+[0,1,2,3,4,5].map(i=>`<rect x="${7+i*9}" y="10" width="7" height="7" rx="1.5"/>`).join('')+'<rect x="16" y="23" width="32" height="7" rx="1.5"/></g></svg>',s:'Learn to type',col:'#00A884'}
 };
@@ -120,7 +121,7 @@ function homeScreen(){
 
 /* ---------- playing a game ---------- */
 function startGame(id){
- game={id,i:0,n:GAMES[id].puzzle||GAMES[id].maze?3:id==='fact'?10:id==='type'?8:6,seen:new Set()};
+ game={id,i:0,n:GAMES[id].puzzle||GAMES[id].maze||GAMES[id].diff?3:id==='fact'?10:id==='type'?8:6,seen:new Set()};
  next(true);
 }
 function next(first){
@@ -129,6 +130,7 @@ function next(first){
  game.wrong=0;game.lock=false;game.count=0;game.typed=[];game.pos=0;game.ts=0;game.stat='';
  if(GAMES[game.id].puzzle)return puzzleScreen();
  if(GAMES[game.id].maze)return mazeScreen();
+ if(GAMES[game.id].diff){game.df=null;return diffScreen()}
  const lvl=skill(K(),game.id).lvl;let q;
  for(let t=0;t<12;t++){q=GAMES[game.id].gen(lvl);if(!game.seen.has(q.key))break}
  game.seen.add(q.key);game.q=q;
@@ -334,10 +336,64 @@ const endDrag=e=>{
 };
 app.addEventListener('pointerup',endDrag);app.addEventListener('pointercancel',endDrag);
 
+/* ---------- spot the difference ---------- */
+const DF_THINGS=['sun','star','hat','cup','bus','box','fish','tree','cake','car','ball','apple','egg','bee','boat','moon','bed','snake'];
+const DF_LV=[{n:6,d:3,kinds:['gone','swap','color']},{n:8,d:4,kinds:['gone','swap','color','big']},{n:9,d:5,kinds:['gone','swap','color','big','flip']},{n:10,d:6,kinds:['swap','color','big','flip','small']}];
+function makeDiff(lvl){
+ const L=DF_LV[lvl-1],cols=L.n<=6?3:L.n<=8?4:5,rows=2,cw=400/cols,rh=215/rows;
+ const things=shuffle(DF_THINGS).slice(0,L.n);
+ const objs=things.map((w,i)=>{const c=i%cols,r=i/cols|0,s=Math.min(cw,rh)*.72;
+  return {w,s,x:c*cw+(cw-s)/2+rnd(-6,6),y:78+r*rh+(rh-s)/2+rnd(-6,6)}});
+ const chosen=shuffle(objs.map((_,i)=>i)).slice(0,L.d);
+ const spare=shuffle(DF_THINGS.filter(t=>!things.includes(t)));
+ const diffs={};chosen.forEach(i=>{const k=pick(L.kinds);diffs[i]=k==='swap'?{k,w:spare.pop()}:{k}});
+ return {objs,diffs,found:new Set(),miss:0};
+}
+function dfObj(o,d){
+ if(d&&d.k==='gone')return '';
+ const w=d&&d.k==='swap'?d.w:o.w;let s=o.s,x=o.x,y=o.y;
+ if(d&&d.k==='big'){x-=s*.17;y-=s*.17;s*=1.34}
+ if(d&&d.k==='small'){x+=s*.15;y+=s*.15;s*=.7}
+ const f=d&&d.k==='color'?' style="filter:hue-rotate(150deg) saturate(1.4)"':'';
+ const inner=d&&d.k==='flip'?`<g transform="translate(100 0) scale(-1 1)">${ICONS[w]}</g>`:ICONS[w];
+ return `<svg x="${x}" y="${y}" width="${s}" height="${s}" viewBox="0 0 100 100"${f}>${inner}</svg>`;
+}
+function dfScene(m,right){
+ const {objs,diffs,found}=m;
+ const items=objs.map((o,i)=>dfObj(o,right?diffs[i]:null)).join('');
+ const hot=objs.map((o,i)=>`<rect class="dfh" data-act="df" data-i="${i}" x="${o.x-8}" y="${o.y-8}" width="${o.s+16}" height="${o.s+16}" rx="14"/>`).join('');
+ const rings=[...found].map(i=>{const o=objs[i];return `<circle class="dfr" cx="${o.x+o.s/2}" cy="${o.y+o.s/2}" r="${o.s*.62}"/>`}).join('');
+ return `<svg class="dfs" viewBox="0 0 400 300" role="img" aria-label="${right?'Second':'First'} picture">
+  <rect width="400" height="300" rx="18" fill="#BFE6FF"/><path d="M0 150q100-30 200 0t200 0v150H0z" fill="#9BD67A"/>
+  ${items}${hot}${rings}</svg>`;
+}
+function diffScreen(){
+ view='play';chrome('Spot the Difference',true,true);
+ const m=game.df||(game.df=makeDiff(skill(K(),'diff').lvl)),total=Object.keys(m.diffs).length;
+ game.q={say:`Find ${total} things that are different. Tap them!`};
+ app.innerHTML=`<div class="stage wide">${topRow()}
+  <div class="ask"><button class="round" data-act="hear" aria-label="Hear it again">${SPK}</button><span>Find ${total} differences</span></div>
+  <div class="dfwrap">${dfScene(m,false)}${dfScene(m,true)}</div>
+  <div class="dfcount">${Array.from({length:total},(_,j)=>`<i class="${j<m.found.size?'on':''}">${j<m.found.size?STAR:''}</i>`).join('')}</div>
+ </div>`;
+ if(!m.said){m.said=1;buddy('Look closely!');setTimeout(()=>say(game.q.say),250)}
+}
+function diffTap(i){
+ const m=game.df;if(!m||game.lock)return;
+ if(m.diffs[i]&&!m.found.has(i)){
+  m.found.add(i);diffScreen();
+  if(m.found.size===Object.keys(m.diffs).length){game.lock=true;const k=K();k.stars++;save();chrome('Spot the Difference',true,true);say('Hooray! You found them all!');buddy('Hooray!');setTimeout(()=>next(),2200)}
+  else{const c=cheer();say(c);buddy(c)}
+ }else if(!m.diffs[i]){m.miss++;say('Try another spot.');buddy('Look again!');
+  if(m.miss%3===0){const r=Object.keys(m.diffs).map(Number).find(j=>!m.found.has(j));
+   document.querySelectorAll('.dfh').forEach(h=>{if(+h.dataset.i===r)h.classList.add('hint')});
+   setTimeout(()=>document.querySelectorAll('.dfh.hint').forEach(h=>h.classList.remove('hint')),2200)}}
+}
+
 /* ---------- rewards ---------- */
 function winScreen(){
  view='win';const k=K();
- for(const g of ['puz','maze'])if(game.id===g){const sk=skill(k,g);if(sk.lvl<GAMES[g].max){sk.lvl++;toast(`Level ${sk.lvl}!`)}}
+ for(const g of ['puz','maze','diff'])if(game.id===g){const sk=skill(k,g);if(sk.lvl<GAMES[g].max){sk.lvl++;toast(`Level ${sk.lvl}!`)}}
  const left=PLUSH.filter(p=>!k.plush.includes(p.id));
  const got=left.length?pick(left):null;
  if(got)k.plush.push(got.id);else k.stars+=5;
@@ -417,6 +473,7 @@ document.addEventListener('click',e=>{
  else if(act==='tile')tapTile(+t.dataset.i);
  else if(act==='mzd')mazeMove(t.dataset.d);
  else if(act==='mz')mazeTap(+t.dataset.i);
+ else if(act==='df')diffTap(+t.dataset.i);
  else if(act==='untile'){if(!game.lock){game.typed.pop();spellScreen()}}
  else if(act==='saidit'){if(!game.lock){game.wrong=Math.max(game.wrong,1);right()}}
  else if(act==='shelf')shelfScreen(t.dataset.new);
