@@ -337,30 +337,44 @@ const endDrag=e=>{
 app.addEventListener('pointerup',endDrag);app.addEventListener('pointercancel',endDrag);
 
 /* ---------- spot the difference ---------- */
-const DF_THINGS=['sun','star','hat','cup','bus','box','fish','tree','cake','car','ball','apple','egg','bee','boat','moon','bed','snake'];
-const DF_LV=[{n:6,d:3,kinds:['gone','swap','color']},{n:8,d:4,kinds:['gone','swap','color','big']},{n:9,d:5,kinds:['gone','swap','color','big','flip']},{n:10,d:6,kinds:['swap','color','big','flip','small']}];
+const DF_EXTRA={
+ flower:`<path d="M50 60v34" stroke="#43A047" stroke-width="5"/><path d="M50 80q-14-12-22-4q10 10 22 4z" fill="#43A047"/>${[0,72,144,216,288].map(a=>`<ellipse cx="50" cy="28" rx="11" ry="17" fill="#EC407A" transform="rotate(${a} 50 44)"/>`).join('')}<circle cx="50" cy="44" r="9" fill="#FDD835"/>`,
+ cloud:`<path d="M20 70q-14 0-14-14t16-14q2-18 22-18q16 0 22 14q20-4 24 14q10 4 6 16z" fill="#fff" stroke="#cfe3f3" stroke-width="3"/>`,
+ mushroom:`<rect x="40" y="52" width="20" height="36" rx="8" fill="#FFF3D6" stroke="#d9c08a" stroke-width="2"/><path d="M10 56q0-40 40-40t40 40z" fill="#E53935"/><circle cx="34" cy="38" r="6" fill="#fff"/><circle cx="58" cy="30" r="5" fill="#fff"/><circle cx="70" cy="46" r="5" fill="#fff"/>`,
+ kite:`<path d="M50 8l26 30-26 40-26-40z" fill="#8E24AA"/><path d="M50 8v70M24 38h52" stroke="#fff" stroke-width="2"/><path d="M50 78q-8 8 0 12t0 8" stroke="#555" stroke-width="2" fill="none"/>`,
+ heart:`<path d="M50 86L14 50a20 20 0 0 1 36-26a20 20 0 0 1 36 26z" fill="#FF6F61"/>`,
+ leaf:`<path d="M20 80Q20 20 80 20Q80 80 20 80z" fill="#66BB6A"/><path d="M20 80L70 30" stroke="#2E7D32" stroke-width="3"/>`
+};
+const dfIcon=w=>DF_EXTRA[w]||ICONS[w];
+const DF_THINGS=['sun','star','hat','cup','bus','box','fish','tree','cake','car','ball','apple','egg','bee','boat','moon','bed','snake',...Object.keys(DF_EXTRA)];
+/* harder: busy scenes, mixed sizes, sneaky changes */
+const DF_LV=[
+ {cols:4,rows:3,d:4,kinds:['gone','swap','color','big','flip'],hue:120,big:1.3},
+ {cols:5,rows:3,d:5,kinds:['gone','swap','color','big','small','flip','move'],hue:90,big:1.25},
+ {cols:6,rows:3,d:6,kinds:['swap','color','big','small','flip','move','gone'],hue:70,big:1.2},
+ {cols:6,rows:3,d:7,kinds:['color','big','small','flip','move','swap'],hue:55,big:1.17}];
 function makeDiff(lvl){
- const L=DF_LV[lvl-1],cols=L.n<=6?3:L.n<=8?4:5,rows=2,cw=400/cols,rh=215/rows;
- const things=shuffle(DF_THINGS).slice(0,L.n);
- const objs=things.map((w,i)=>{const c=i%cols,r=i/cols|0,s=Math.min(cw,rh)*.72;
-  return {w,s,x:c*cw+(cw-s)/2+rnd(-6,6),y:78+r*rh+(rh-s)/2+rnd(-6,6)}});
+ const L=DF_LV[lvl-1],cw=400/L.cols,rh=222/L.rows,n=L.cols*L.rows;
+ const things=Array.from({length:n},()=>pick(DF_THINGS));
+ const objs=things.map((w,i)=>{const c=i%L.cols,r=i/L.cols|0,s=Math.min(cw,rh)*(.52+Math.random()*.3);
+  return {w,s,x:c*cw+(cw-s)/2+rnd(-7,7),y:72+r*rh+(rh-s)/2+rnd(-6,6)}});
  const chosen=shuffle(objs.map((_,i)=>i)).slice(0,L.d);
- const spare=shuffle(DF_THINGS.filter(t=>!things.includes(t)));
- const diffs={};chosen.forEach(i=>{const k=pick(L.kinds);diffs[i]=k==='swap'?{k,w:spare.pop()}:{k}});
- return {objs,diffs,found:new Set(),miss:0};
+ const diffs={};chosen.forEach(i=>{const k=pick(L.kinds);diffs[i]=k==='swap'?{k,w:pick(DF_THINGS.filter(t=>t!==things[i]))}:k==='move'?{k,dx:pick([-1,1])*objs[i].s*.28}:{k}});
+ return {objs,diffs,found:new Set(),miss:0,L};
 }
-function dfObj(o,d){
+function dfObj(o,d,L){
  if(d&&d.k==='gone')return '';
  const w=d&&d.k==='swap'?d.w:o.w;let s=o.s,x=o.x,y=o.y;
- if(d&&d.k==='big'){x-=s*.17;y-=s*.17;s*=1.34}
- if(d&&d.k==='small'){x+=s*.15;y+=s*.15;s*=.7}
- const f=d&&d.k==='color'?' style="filter:hue-rotate(150deg) saturate(1.4)"':'';
- const inner=d&&d.k==='flip'?`<g transform="translate(100 0) scale(-1 1)">${ICONS[w]}</g>`:ICONS[w];
+ if(d&&d.k==='big'){const g=L?L.big:1.3;x-=s*(g-1)/2;y-=s*(g-1)/2;s*=g}
+ if(d&&d.k==='small'){x+=s*.12;y+=s*.12;s*=.76}
+ if(d&&d.k==='move')x+=d.dx;
+ const f=d&&d.k==='color'?` style="filter:hue-rotate(${L?L.hue:120}deg)"`:'';
+ const inner=d&&d.k==='flip'?`<g transform="translate(100 0) scale(-1 1)">${dfIcon(w)}</g>`:dfIcon(w);
  return `<svg x="${x}" y="${y}" width="${s}" height="${s}" viewBox="0 0 100 100"${f}>${inner}</svg>`;
 }
 function dfScene(m,right){
  const {objs,diffs,found}=m;
- const items=objs.map((o,i)=>dfObj(o,right?diffs[i]:null)).join('');
+ const items=objs.map((o,i)=>dfObj(o,right?diffs[i]:null,m.L)).join('');
  const hot=objs.map((o,i)=>`<rect class="dfh" data-act="df" data-i="${i}" x="${o.x-8}" y="${o.y-8}" width="${o.s+16}" height="${o.s+16}" rx="14"/>`).join('');
  const rings=[...found].map(i=>{const o=objs[i];return `<circle class="dfr" cx="${o.x+o.s/2}" cy="${o.y+o.s/2}" r="${o.s*.62}"/>`}).join('');
  return `<svg class="dfs" viewBox="0 0 400 300" role="img" aria-label="${right?'Second':'First'} picture">
