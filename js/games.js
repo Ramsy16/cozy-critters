@@ -285,5 +285,5 @@ const GAMES={
  diff:{name:'Spot the Difference',max:4,diff:true},
  type:{name:'Key Quest',max:5,gen:genType}
 };
-const BIG_GAMES=['word','phon','sight','read','story','say','spell','type','math','fact','ten','coin','clock','pat','sci','rhy','diff'],LITTLE_GAMES=['let','rhy','puz','maze','cnt','shp','sci'];
+const BIG_GAMES=['word','phon','sight','read','story','say','spell','type','math','fact','ten','coin','clock','pat','sci','rhy','diff'],LITTLE_GAMES=['let','rhy','puz','maze','cnt','shp','sci','diff'];
 const MIN_GRADE={type:'2'};

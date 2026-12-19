@@ -9,7 +9,7 @@ try{S=JSON.parse(localStorage.getItem(KEY))||fresh()}catch(e){S=fresh()}
 S.kids.forEach(k=>{k.skills=k.skills||{};if(!k.grade){k.grade=k.age>=4?'K':'PK';k.guide=k.age>=4?'luma':'neve'}});
 const GRADES={PK:'Pre-K',K:'Kindergarten','1':'1st grade','2':'2nd grade','3':'3rd grade','4':'4th grade','5':'5th grade','6':'6th grade'};
 /* advanced start: each grade begins a step or two ahead */
-const START={PK:{let:2,cnt:2,shp:2,rhy:1,sci:1,maze:1},K:{diff:1,word:2,phon:2,sight:2,say:2,math:3,pat:2,spell:2,sci:2,rhy:3,ten:2,coin:2,clock:1,fact:1,story:1},
+const START={PK:{diff:1,let:2,cnt:2,shp:2,rhy:1,sci:1,maze:1},K:{diff:1,word:2,phon:2,sight:2,say:2,math:3,pat:2,spell:2,sci:2,rhy:3,ten:2,coin:2,clock:1,fact:1,story:1},
  '1':{diff:2,word:3,phon:4,sight:3,read:2,say:3,math:5,pat:4,spell:4,sci:3,rhy:3,ten:4,coin:3,clock:2,fact:3,story:1},'2':{diff:3,word:4,phon:5,sight:4,read:3,say:4,math:7,pat:5,spell:5,sci:4,rhy:3,ten:5,coin:5,clock:4,fact:4,story:2,type:1}};
 const GR=['PK','K','1','2','3','4','5','6'];
 const gamesFor=k=>(reader(k)?BIG_GAMES:LITTLE_GAMES).filter(g=>!MIN_GRADE[g]||GR.indexOf(k.grade)>=GR.indexOf(MIN_GRADE[g]));
@@ -337,10 +337,15 @@ const endDrag=e=>{
 app.addEventListener('pointerup',endDrag);app.addEventListener('pointercancel',endDrag);
 
 /* ---------- spot the difference ---------- */
-const DF_LV=[{d:4},{d:5},{d:6},{d:7}];
+/* levels: d = changes, tiny = how many tiny ones (r<=12), busy = extra clutter. Pre-K: 2-3 big changes only. */
+const DF_LV=[{d:4,tiny:0},{d:5,tiny:0},{d:6,tiny:2,busy:1},{d:7,tiny:3,busy:1}];
 function makeDiff(lvl){
  const opts=SCENES.filter(s=>s.id!==game.lastScene),sc=pick(opts.length?opts:SCENES);game.lastScene=sc.id;
- const diffs=shuffle(sc.parts.map((_,i)=>i)).slice(0,DF_LV[lvl-1].d);
+ const idx=sc.parts.map((_,i)=>i),r=i=>sc.parts[i].hit[2];let diffs;
+ if(K().grade==='PK')diffs=shuffle(idx.filter(i=>r(i)>=20)).slice(0,lvl<2?2:3);
+ else{const L=DF_LV[lvl-1],tiny=shuffle(idx.filter(i=>r(i)<=12)).slice(0,L.tiny);
+  diffs=shuffle([...tiny,...shuffle(idx.filter(i=>L.tiny?!tiny.includes(i):r(i)>12)).slice(0,L.d-tiny.length)]);
+  if(L.busy)return {sc,diffs,found:new Set(),miss:0,hint:-1,busy:1}}
  return {sc,diffs,found:new Set(),miss:0,hint:-1};
 }
 function dfScene(m,right){
@@ -348,7 +353,7 @@ function dfScene(m,right){
  const parts=sc.parts.map((p,i)=>right&&diffs.includes(i)?p.b:p.a).join('');
  const rings=[...found].map(i=>{const [x,y,r]=sc.parts[i].hit;return `<circle class="dfr" cx="${x}" cy="${y}" r="${r+4}"/>`}).join('');
  const hint=m.hint>=0?(()=>{const [x,y,r]=sc.parts[m.hint].hit;return `<circle class="dfhint" cx="${x}" cy="${y}" r="${r+6}"/>`})():'';
- return `<svg class="dfs" viewBox="0 0 400 300" role="img" aria-label="${right?'Second':'First'} picture">${sc.bg}${parts}${rings}${hint}</svg>`;
+ return `<svg class="dfs" viewBox="0 0 400 300" role="img" aria-label="${right?'Second':'First'} picture">${sc.bg}${m.busy&&sc.busy||''}${parts}${rings}${hint}</svg>`;
 }
 function diffScreen(){
  view='play';chrome('Spot the Difference',true,true);
