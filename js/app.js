@@ -337,71 +337,44 @@ const endDrag=e=>{
 app.addEventListener('pointerup',endDrag);app.addEventListener('pointercancel',endDrag);
 
 /* ---------- spot the difference ---------- */
-const DF_EXTRA={
- flower:`<path d="M50 60v34" stroke="#43A047" stroke-width="5"/><path d="M50 80q-14-12-22-4q10 10 22 4z" fill="#43A047"/>${[0,72,144,216,288].map(a=>`<ellipse cx="50" cy="28" rx="11" ry="17" fill="#EC407A" transform="rotate(${a} 50 44)"/>`).join('')}<circle cx="50" cy="44" r="9" fill="#FDD835"/>`,
- cloud:`<path d="M20 70q-14 0-14-14t16-14q2-18 22-18q16 0 22 14q20-4 24 14q10 4 6 16z" fill="#fff" stroke="#cfe3f3" stroke-width="3"/>`,
- mushroom:`<rect x="40" y="52" width="20" height="36" rx="8" fill="#FFF3D6" stroke="#d9c08a" stroke-width="2"/><path d="M10 56q0-40 40-40t40 40z" fill="#E53935"/><circle cx="34" cy="38" r="6" fill="#fff"/><circle cx="58" cy="30" r="5" fill="#fff"/><circle cx="70" cy="46" r="5" fill="#fff"/>`,
- kite:`<path d="M50 8l26 30-26 40-26-40z" fill="#8E24AA"/><path d="M50 8v70M24 38h52" stroke="#fff" stroke-width="2"/><path d="M50 78q-8 8 0 12t0 8" stroke="#555" stroke-width="2" fill="none"/>`,
- heart:`<path d="M50 86L14 50a20 20 0 0 1 36-26a20 20 0 0 1 36 26z" fill="#FF6F61"/>`,
- leaf:`<path d="M20 80Q20 20 80 20Q80 80 20 80z" fill="#66BB6A"/><path d="M20 80L70 30" stroke="#2E7D32" stroke-width="3"/>`
-};
-const dfIcon=w=>DF_EXTRA[w]||ICONS[w];
-const DF_THINGS=['sun','star','hat','cup','bus','box','fish','tree','cake','car','ball','apple','egg','bee','boat','moon','bed','snake',...Object.keys(DF_EXTRA)];
-/* harder: busy scenes, mixed sizes, sneaky changes */
-const DF_LV=[
- {cols:4,rows:3,d:4,kinds:['gone','swap','color','big','flip'],hue:120,big:1.3},
- {cols:5,rows:3,d:5,kinds:['gone','swap','color','big','small','flip','move'],hue:90,big:1.25},
- {cols:6,rows:3,d:6,kinds:['swap','color','big','small','flip','move','gone'],hue:70,big:1.2},
- {cols:6,rows:3,d:7,kinds:['color','big','small','flip','move','swap'],hue:55,big:1.17}];
+const DF_LV=[{d:4},{d:5},{d:6},{d:7}];
 function makeDiff(lvl){
- const L=DF_LV[lvl-1],cw=400/L.cols,rh=222/L.rows,n=L.cols*L.rows;
- const things=Array.from({length:n},()=>pick(DF_THINGS));
- const objs=things.map((w,i)=>{const c=i%L.cols,r=i/L.cols|0,s=Math.min(cw,rh)*(.52+Math.random()*.3);
-  return {w,s,x:c*cw+(cw-s)/2+rnd(-7,7),y:72+r*rh+(rh-s)/2+rnd(-6,6)}});
- const chosen=shuffle(objs.map((_,i)=>i)).slice(0,L.d);
- const diffs={};chosen.forEach(i=>{const k=pick(L.kinds);diffs[i]=k==='swap'?{k,w:pick(DF_THINGS.filter(t=>t!==things[i]))}:k==='move'?{k,dx:pick([-1,1])*objs[i].s*.28}:{k}});
- return {objs,diffs,found:new Set(),miss:0,L};
-}
-function dfObj(o,d,L){
- if(d&&d.k==='gone')return '';
- const w=d&&d.k==='swap'?d.w:o.w;let s=o.s,x=o.x,y=o.y;
- if(d&&d.k==='big'){const g=L?L.big:1.3;x-=s*(g-1)/2;y-=s*(g-1)/2;s*=g}
- if(d&&d.k==='small'){x+=s*.12;y+=s*.12;s*=.76}
- if(d&&d.k==='move')x+=d.dx;
- const f=d&&d.k==='color'?` style="filter:hue-rotate(${L?L.hue:120}deg)"`:'';
- const inner=d&&d.k==='flip'?`<g transform="translate(100 0) scale(-1 1)">${dfIcon(w)}</g>`:dfIcon(w);
- return `<svg x="${x}" y="${y}" width="${s}" height="${s}" viewBox="0 0 100 100"${f}>${inner}</svg>`;
+ const opts=SCENES.filter(s=>s.id!==game.lastScene),sc=pick(opts.length?opts:SCENES);game.lastScene=sc.id;
+ const diffs=shuffle(sc.parts.map((_,i)=>i)).slice(0,DF_LV[lvl-1].d);
+ return {sc,diffs,found:new Set(),miss:0,hint:-1};
 }
 function dfScene(m,right){
- const {objs,diffs,found}=m;
- const items=objs.map((o,i)=>dfObj(o,right?diffs[i]:null,m.L)).join('');
- const hot=objs.map((o,i)=>`<rect class="dfh" data-act="df" data-i="${i}" x="${o.x-8}" y="${o.y-8}" width="${o.s+16}" height="${o.s+16}" rx="14"/>`).join('');
- const rings=[...found].map(i=>{const o=objs[i];return `<circle class="dfr" cx="${o.x+o.s/2}" cy="${o.y+o.s/2}" r="${o.s*.62}"/>`}).join('');
- return `<svg class="dfs" viewBox="0 0 400 300" role="img" aria-label="${right?'Second':'First'} picture">
-  <rect width="400" height="300" rx="18" fill="#BFE6FF"/><path d="M0 150q100-30 200 0t200 0v150H0z" fill="#9BD67A"/>
-  ${items}${hot}${rings}</svg>`;
+ const {sc,diffs,found}=m;
+ const parts=sc.parts.map((p,i)=>right&&diffs.includes(i)?p.b:p.a).join('');
+ const rings=[...found].map(i=>{const [x,y,r]=sc.parts[i].hit;return `<circle class="dfr" cx="${x}" cy="${y}" r="${r+4}"/>`}).join('');
+ const hint=m.hint>=0?(()=>{const [x,y,r]=sc.parts[m.hint].hit;return `<circle class="dfhint" cx="${x}" cy="${y}" r="${r+6}"/>`})():'';
+ return `<svg class="dfs" viewBox="0 0 400 300" role="img" aria-label="${right?'Second':'First'} picture">${sc.bg}${parts}${rings}${hint}</svg>`;
 }
 function diffScreen(){
  view='play';chrome('Spot the Difference',true,true);
- const m=game.df||(game.df=makeDiff(skill(K(),'diff').lvl)),total=Object.keys(m.diffs).length;
- game.q={say:`Find ${total} things that are different. Tap them!`};
+ const m=game.df||(game.df=makeDiff(skill(K(),'diff').lvl)),total=m.diffs.length;
+ game.q={say:`Find ${total} things that are different in the second picture. Tap them!`};
  app.innerHTML=`<div class="stage wide">${topRow()}
-  <div class="ask"><button class="round" data-act="hear" aria-label="Hear it again">${SPK}</button><span>Find ${total} differences</span></div>
+  <div class="ask"><button class="round" data-act="hear" aria-label="Hear it again">${SPK}</button><span>${esc(m.sc.name)}: find ${total} differences</span></div>
   <div class="dfwrap">${dfScene(m,false)}${dfScene(m,true)}</div>
   <div class="dfcount">${Array.from({length:total},(_,j)=>`<i class="${j<m.found.size?'on':''}">${j<m.found.size?STAR:''}</i>`).join('')}</div>
  </div>`;
+ app.querySelectorAll('.dfs').forEach(s=>s.addEventListener('click',e=>diffClick(e,s)));
  if(!m.said){m.said=1;buddy('Look closely!');setTimeout(()=>say(game.q.say),250)}
 }
-function diffTap(i){
+function diffClick(e,svg){
  const m=game.df;if(!m||game.lock)return;
- if(m.diffs[i]&&!m.found.has(i)){
-  m.found.add(i);diffScreen();
-  if(m.found.size===Object.keys(m.diffs).length){game.lock=true;const k=K();k.stars++;save();chrome('Spot the Difference',true,true);say('Hooray! You found them all!');buddy('Hooray!');setTimeout(()=>next(),2200)}
+ const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const p=pt.matrixTransform(svg.getScreenCTM().inverse());
+ const near=i=>{const [x,y,r]=m.sc.parts[i].hit;return Math.hypot(p.x-x,p.y-y)<=r+8};
+ const hit=m.diffs.filter(i=>!m.found.has(i)&&near(i)).sort((a,b)=>m.sc.parts[a].hit[2]-m.sc.parts[b].hit[2])[0];
+ if(hit!==undefined){
+  m.found.add(hit);m.hint=-1;diffScreen();
+  if(m.found.size===m.diffs.length){game.lock=true;const k=K();k.stars++;save();chrome('Spot the Difference',true,true);say('Hooray! You found them all!');buddy('Hooray!');setTimeout(()=>next(),2400)}
   else{const c=cheer();say(c);buddy(c)}
- }else if(!m.diffs[i]){m.miss++;say('Try another spot.');buddy('Look again!');
-  if(m.miss%3===0){const r=Object.keys(m.diffs).map(Number).find(j=>!m.found.has(j));
-   document.querySelectorAll('.dfh').forEach(h=>{if(+h.dataset.i===r)h.classList.add('hint')});
-   setTimeout(()=>document.querySelectorAll('.dfh.hint').forEach(h=>h.classList.remove('hint')),2200)}}
+ }else if(![...m.found].some(near)){
+  m.miss++;say('Try another spot.');buddy('Look again!');
+  if(m.miss%3===0){m.hint=m.diffs.find(j=>!m.found.has(j));diffScreen();setTimeout(()=>{if(game.df===m){m.hint=-1;diffScreen()}},2200)}
+ }
 }
 
 /* ---------- rewards ---------- */
@@ -487,7 +460,6 @@ document.addEventListener('click',e=>{
  else if(act==='tile')tapTile(+t.dataset.i);
  else if(act==='mzd')mazeMove(t.dataset.d);
  else if(act==='mz')mazeTap(+t.dataset.i);
- else if(act==='df')diffTap(+t.dataset.i);
  else if(act==='untile'){if(!game.lock){game.typed.pop();spellScreen()}}
  else if(act==='saidit'){if(!game.lock){game.wrong=Math.max(game.wrong,1);right()}}
  else if(act==='shelf')shelfScreen(t.dataset.new);
