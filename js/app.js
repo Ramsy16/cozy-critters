@@ -427,9 +427,48 @@ function shelfScreen(newId){
  app.innerHTML=`<div class="shelf"><h2>${esc(k.name)}'s friends</h2><p>Finish a game to bring home a new stuffed animal.</p>
  <div class="rows">${PLUSH.map(p=>{const has=k.plush.includes(p.id);return `<button class="slot ${has?'':'lock'} ${p.id===newId?'new':''}" style="background:none" data-act="${has?'hug':'mystery'}" data-id="${p.id}">${plushSVG(p)}<span>${has?esc(p.name):'?'}</span></button>`}).join('')}</div></div>`;
 }
+/* ---------- Story Time ---------- */
+const today=()=>new Date().toDateString();
+const booksFor=k=>BOOKS.filter(b=>k.grade==='PK'?b.lvl===1:['K','1'].includes(k.grade)?b.lvl<=2:b.lvl>=2);
+const readToday=k=>k.sDay===today()?k.sRead||0:0;
+const artHTML=a=>a.map(x=>GUIDE[x]?`<span class="gart">${GUIDE[x].svg}</span>`:pic(x)).join('');
 function storyTap(){
- const k=K();
- say(k.tickets>0?`You have ${k.tickets} ${k.tickets===1?'story':'stories'} saved. Story time is almost ready!`:'Play a game to earn a story!');
+ view='books';const k=K();k.books=k.books||[];chrome('Story Time',true,true);
+ const left=Math.max(0,S.storyLimit-readToday(k));
+ const msg=left<1?'All done with stories for today. Come back tomorrow!':k.tickets>0?`Pick a story! You have ${k.tickets} new ${k.tickets===1?'story':'stories'} to open.`:k.books.length?'Read a story you opened before, or play a game to open a new one.':'Play a game to open your first story!';
+ app.innerHTML=`<div class="shelf"><h2>${esc(k.name)}'s stories</h2><p>${esc(msg)}</p>
+ <div class="books">${booksFor(k).map(b=>{const has=k.books.includes(b.id);const c=b.pages[0].art[0];
+  return `<button class="bk ${has?'':'nw'}" data-act="book" data-id="${b.id}"><span class="cv">${GUIDE[c]?`<span class="gart">${GUIDE[c].svg}</span>`:pic(c)}</span><b>${esc(b.title)}</b><small>${has?'Read again':k.tickets>0?'New!':'Locked'}</small></button>`}).join('')}</div></div>`;
+ say(msg);
+}
+function openBook(id){
+ const k=K(),b=BOOKS.find(b=>b.id===id);k.books=k.books||[];
+ if(readToday(k)>=S.storyLimit){say('All done with stories for today. Come back tomorrow!');return}
+ if(!k.books.includes(id)){if(k.tickets<1){say('Play a game to open this story!');buddy('Play a game first!');return}k.tickets--;k.books.push(id)}
+ if(k.sDay!==today()){k.sDay=today();k.sRead=0}k.sRead++;save();
+ game={book:b,pg:0};pageScreen();
+}
+function pageScreen(){
+ view='book';const b=game.book,n=b.pages.length,pg=game.pg;chrome(b.title,true,true);
+ if(pg<n){const p=b.pages[pg];
+  app.innerHTML=`<div class="page"><div class="pic">${artHTML(p.art)}</div>
+  <div class="story big">${tapWords(esc(p.t))}</div>
+  <div class="row pgnav"><button class="btn" data-act="pg" data-d="-1" ${pg?'':'disabled'} aria-label="Back a page">◀</button>
+  <button class="btn main" data-act="readpg">${SPK} Read to me</button>
+  <button class="btn" data-act="pg" data-d="1" aria-label="Next page">▶</button></div><p class="pgn">Page ${pg+1} of ${n}</p></div>`;
+  say(p.t);return}
+ const [q,a,...x]=b.ask;
+ app.innerHTML=`<div class="page"><h2>Think about it</h2><p class="sq">${esc(q)}</p>
+  <div class="opts c1">${shuffle([a,...x]).map((o,j)=>`<button class="opt word sm" style="background:${COLORS[j]}" data-act="bkans" data-v="${esc(o)}">${esc(o)}</button>`).join('')}</div></div>`;
+ say(q);
+}
+function bookAnswer(t){
+ const b=game.book,k=K();
+ if(t.dataset.v!==b.ask[1]){t.classList.add('no');say('Hmm, think about the story. Try again!');return}
+ k.stars++;save();chrome('The End',true,true);confetti();
+ app.innerHTML=`<div class="win"><h2>The End!</h2><div class="big">${artHTML(b.pages[b.pages.length-1].art.slice(0,2))}</div>
+ <p>Great thinking! You earned a star.</p><button class="go" data-act="story">More stories</button><button class="go alt" data-act="home">Play a game</button></div>`;
+ say('Yes! Great thinking! You earned a star.');
 }
 
 /* ---------- grown-ups ---------- */
@@ -489,6 +528,11 @@ document.addEventListener('click',e=>{
  else if(act==='saidit'){if(!game.lock){game.wrong=Math.max(game.wrong,1);right()}}
  else if(act==='shelf')shelfScreen(t.dataset.new);
  else if(act==='story')storyTap();
+ else if(act==='book')openBook(t.dataset.id);
+ else if(act==='pg'){game.pg=Math.max(0,game.pg+ +t.dataset.d);pageScreen()}
+ else if(act==='readpg')say(game.book.pages[game.pg].t);
+ else if(act==='bkans')bookAnswer(t);
+ else if(act==='home')homeScreen();
  else if(act==='hug')say(`${P[t.dataset.id].name} says hi!`);
  else if(act==='mystery')say('Who could this be? Play a game to find out!');
  else if(act==='gate')gateScreen();
@@ -512,7 +556,8 @@ document.addEventListener('click',e=>{
 $('#back').addEventListener('click',()=>{
  hush()
  if(rec){try{rec.abort()}catch(e){}rec=null}
- if(['play','win','shelf'].includes(view))homeScreen();
+ if(view==='book')storyTap();
+ else if(['play','win','shelf','books'].includes(view))homeScreen();
  else pickScreen();
 });
 
