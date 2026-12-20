@@ -31,24 +31,44 @@ function pickVoice(){
  return VOICES.find(v=>v.lang==='en-US')||VOICES[0]||null;
 }
 function tts(t,done){try{const u=new SpeechSynthesisUtterance(t);const v=pickVoice();if(v)u.voice=v;u.lang=v?v.lang:'en-US';u.pitch=S.pitch||1.45;u.rate=S.rate||.95;if(done){u.onend=done;u.onerror=done}speechSynthesis.speak(u)}catch(e){done&&done()}}
-/* recorded voice (Matilda): whole-sentence clip, else word clips, else device voice */
-let CLIPS=null,vtok=0,vaud=null;
-fetch('audio/index.json').then(r=>r.json()).then(j=>{CLIPS=j}).catch(()=>{});
-const vnorm=t=>t.toLowerCase().replace(/¢/g,'').replace(/[^a-z0-9' ]/g,' ').replace(/\s+/g,' ').trim();
+/* recorded voice (Teacher, made with VoiceStudio): whole-sentence clip, else the longest recorded phrases joined together, else device voice.
+   index.json maps a line to its own file, or to [pack, start, length] inside audio/packN.mp3 */
+let CLIPS=null,vtok=0,vaud=null,vbusy=false;
+/* go on after at least ms, and only once the voice has been quiet for GAP ms (gives up waiting after 20 s);
+   do nothing if the child left the game */
+const GAP=1000;
+function nextAfter(ms,then=next){const g=game,i=g.i,t0=Date.now();let quiet=0;
+ const go=()=>{if(game!==g||g.i!==i||view!=='play')return;const now=Date.now();
+  if(vbusy)quiet=0;else if(!quiet)quiet=now;
+  if(now-t0>=ms+20000||(now-t0>=ms&&quiet&&now-quiet>=GAP)){then();return}
+  setTimeout(go,50)};go()}
+let actx=null,vsrc=null;const PACKS={};
+const ac=()=>actx||(actx=new (window.AudioContext||window.webkitAudioContext)());
+const getPack=n=>PACKS[n]||(PACKS[n]=fetch('audio/'+n+'.mp3').then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}).catch(e=>{delete PACKS[n];throw e}));
+fetch('audio/index.json').then(r=>r.json()).then(async j=>{CLIPS=j;for(const n of new Set(Object.values(j).filter(Array.isArray).map(f=>f[0])))await getPack(n).catch(()=>{})}).catch(()=>{});
+document.addEventListener('pointerdown',()=>{try{if(ac().state==='suspended')actx.resume()}catch(e){}});
+function playPack(f,tok,done,fail){
+ const late=new Promise((_,no)=>setTimeout(()=>no(Error('slow')),4000));
+ Promise.race([getPack(f[0]).then(b=>ac().decodeAudioData(b.slice(f[1],f[1]+f[2]))).then(async a=>{if(actx.state==='suspended')await actx.resume();return a}),late])
+  .then(a=>{if(tok!==vtok)return;const s=vsrc=actx.createBufferSource();s.buffer=a;s.connect(actx.destination);s.onended=()=>{if(tok===vtok)done()};s.start()})
+  .catch(()=>{if(tok===vtok)fail()});
+}
+const vclock=t=>t.replace(/(\d+):(\d\d)/g,(_,h,m)=>h+(m==='00'?" o'clock":m[0]==='0'?' oh '+m[1]:' '+m));
+const vnorm=t=>vclock(t).toLowerCase().replace(/¢/g,' cents').replace(/[^a-z0-9' ]/g,' ').replace(/\s+/g,' ').trim();
 const vsplit=t=>t.split(/(?<=[.!?])\s+/).map(x=>x.trim()).filter(Boolean);
-function hush(){vtok++;if(vaud){try{vaud.pause()}catch(e){}vaud=null}try{speechSynthesis.cancel()}catch(e){}}
+const vcover=k=>{const w=k.split(' '),out=[];for(let i=0;i<w.length;){let j=w.length;while(j>i&&!Object.hasOwn(CLIPS,w.slice(i,j).join(' ')))j--;if(j===i)return null;const p=w.slice(i,j).join(' ');out.push({f:CLIPS[p],t:p});i=j}return out};
+function hush(){vtok++;vbusy=false;if(vsrc){try{vsrc.stop()}catch(e){}vsrc=null}if(vaud){try{vaud.pause()}catch(e){}vaud=null}try{speechSynthesis.cancel()}catch(e){}}
 function say(t){
  hush();t=String(t||'').trim();if(!t)return;
- if(S.voiceMode==='device'||!CLIPS){tts(t);return}
+ if(S.voiceMode==='device'||!CLIPS){const tok=vtok;vbusy=true;tts(t,()=>{if(tok===vtok)vbusy=false});return}
  const parts=[];
  for(const s of vsplit(t)){const k=vnorm(s);if(!k)continue;
-  if(CLIPS[k]){parts.push({f:CLIPS[k],t:s});continue}
-  const ws=k.split(' ');
-  if(ws.every(w=>CLIPS[w]))ws.forEach(w=>parts.push({f:CLIPS[w],t:w}));else parts.push({t:s});
+  const c=vcover(k);if(c)parts.push(...c);else parts.push({t:s});
  }
- const tok=vtok;let i=0;
- const step=()=>{if(tok!==vtok||i>=parts.length)return;const p=parts[i++];
+ const tok=vtok;let i=0;vbusy=parts.length>0;
+ const step=()=>{if(tok!==vtok)return;if(i>=parts.length){vbusy=false;return}const p=parts[i++];
   if(!p.f){tts(p.t,step);return}
+  if(Array.isArray(p.f)){playPack(p.f,tok,step,()=>tts(p.t,step));return}
   const a=new Audio('audio/'+p.f);vaud=a;let gone=false;
   const fail=()=>{if(gone||tok!==vtok)return;gone=true;tts(p.t,step)};
   a.onended=()=>{if(!gone){gone=true;step()}};a.onerror=fail;a.play().catch(fail);
@@ -161,7 +181,7 @@ function right(){
  save();chrome($('#ttl').textContent,true,true);
  const ch=cheer(),good=game.q.good.replace(/^Yes!/,ch);say((zip?'Lightning fast! ':'')+good+(up?' Level up!':''));buddy(up?'Level up!':zip?'Lightning fast!':ch);
  if(up)toast(`Level ${sk.lvl}!`);
- setTimeout(()=>next(),up?2000:game.q.timed?700:1400);
+ nextAfter(up?2000:game.q.timed?700:1400);
 }
 function missed(){
  const sk=skill(K(),game.id);sk.run=0;
@@ -175,7 +195,7 @@ function answer(btn){
    game.lock=true;missed();
    const c=app.querySelector(`.opt[data-v="${CSS.escape(q.ans)}"]`);c&&c.classList.add('yes');
    say(`Here it is. ${c?c.textContent.trim()||'':''}`.trim()+'. Let\'s keep going!');
-   setTimeout(()=>next(),2600);
+   nextAfter(2600);
   }else {const m=pick(['Almost! Try again.','Oops, try another one.','So close! Try again.']);say(m);buddy(m)}
   return;
  }
@@ -238,7 +258,7 @@ function tapTile(i){
  if(w===q.word){game.lock=true;spellScreen();game.q.good=`Yes! ${q.word.split('').join(', ')}. ${q.word}!`;game.typed=[];right();return}
  game.wrong++;spellScreen();app.querySelector('.slots').classList.add('no');
  if(game.wrong>=2){game.lock=true;missed();say(`Let's spell it together. ${q.word.split('').join(', ')}. ${q.word}.`);buddy(q.word);
-  setTimeout(()=>{game.typed=q.word.split('').map(c=>({i:-1,c}));spellScreen();setTimeout(()=>{game.typed=[];next()},1800)},400)}
+  setTimeout(()=>{game.typed=q.word.split('').map(c=>({i:-1,c}));spellScreen();nextAfter(1800,()=>{game.typed=[];next()})},400)}
  else{say('Almost! Try again.');buddy('Almost! Try again.');setTimeout(()=>{game.typed=[];spellScreen()},900)}
 }
 
@@ -266,7 +286,7 @@ function mazeMove(d){
  const m=game.mz;if(!m||game.lock)return;const N=m.n,c=m.W[m.at];
  if(c[d]){say(pick(['Bump! Try another way.','Oops, a wall!']));return}
  m.at+=({n:-N,s:N,e:1,w:-1})[d];mazeScreen();
- if(m.at===N*N-1){game.lock=true;const k=K();k.stars++;save();chrome('Maze',true,true);say(`You found ${m.p.name}!`);buddy('Hooray!');setTimeout(()=>{game.mz=null;next()},1800)}
+ if(m.at===N*N-1){game.lock=true;const k=K();k.stars++;save();chrome('Maze',true,true);say(`You found ${m.p.name}!`);buddy('Hooray!');nextAfter(1800,()=>{game.mz=null;next()})}
 }
 function mazeTap(i){const m=game.mz;if(!m)return;const N=m.n,d=i===m.at-N?'n':i===m.at+N?'s':i===m.at+1&&i%N?'e':i===m.at-1&&m.at%N?'w':null;if(d)mazeMove(d)}
 
@@ -330,7 +350,7 @@ const endDrag=e=>{
  Object.assign(pc.style,{position:'',left:'',top:'',zIndex:''});pc.classList.remove('lift');
  if(cell&&cell.dataset.i===pc.dataset.i&&!cell.firstChild){
   pc.style.width='100%';pc.style.height='100%';cell.append(pc);pc.classList.add('done');game.left--;
-  if(game.left===0){game.lock=true;const k=K();k.stars++;save();chrome('Puzzles',true,true);say(`You made ${game.p.name}!`);setTimeout(()=>next(),2200)}
+  if(game.left===0){game.lock=true;const k=K();k.stars++;save();chrome('Puzzles',true,true);say(`You made ${game.p.name}!`);nextAfter(2200)}
   else say(pick(['Nice!','Yes!','Good fit!']));
  }else if(cell)say('Try another spot.');
 };
@@ -374,7 +394,7 @@ function diffClick(e,svg){
  const hit=m.diffs.filter(i=>!m.found.has(i)&&near(i)).sort((a,b)=>m.sc.parts[a].hit[2]-m.sc.parts[b].hit[2])[0];
  if(hit!==undefined){
   m.found.add(hit);m.hint=-1;diffScreen();
-  if(m.found.size===m.diffs.length){game.lock=true;const k=K();k.stars++;save();chrome('Spot the Difference',true,true);say('Hooray! You found them all!');buddy('Hooray!');setTimeout(()=>next(),2400)}
+  if(m.found.size===m.diffs.length){game.lock=true;const k=K();k.stars++;save();chrome('Spot the Difference',true,true);say('Hooray! You found them all!');buddy('Hooray!');nextAfter(2400)}
   else{const c=cheer();say(c);buddy(c)}
  }else if(![...m.found].some(near)){
   m.miss++;say('Try another spot.');buddy('Look again!');
@@ -436,8 +456,8 @@ function parentScreen(msg){
   <div class="row"><button class="btn" data-act="gift" data-id="${k.id}">Give a bonus story</button><button class="btn warn" data-act="reset" data-id="${k.id}">Reset progress</button>${S.kids.length>1?`<button class="btn warn" data-act="del" data-id="${k.id}">Remove child</button>`:''}</div>`).join('')}
  ${S.kids.length<8?'<div class="row" style="margin-top:18px"><button class="btn" data-act="addkid">+ Add a child</button></div>':''}
  <p class="note">Changing a grade restarts that child's game levels at the new grade's challenge level. Games for grades 3 to 6 arrive in upcoming updates.</p>
- <h3>Voice</h3><p>Matilda is the recorded storybook voice. Anything she hasn't recorded is read by the Chromebook voice below.</p>
- <div class="fld"><div><label for="vm">Who reads</label><select id="vm"><option value="" ${S.voiceMode!=='device'?'selected':''}>Matilda (recorded)</option><option value="device" ${S.voiceMode==='device'?'selected':''}>Chromebook voice only</option></select></div></div>
+ <h3>Voice</h3><p>Teacher is the recorded voice. Anything she hasn't recorded is read by the Chromebook voice below.</p>
+ <div class="fld"><div><label for="vm">Who reads</label><select id="vm"><option value="" ${S.voiceMode!=='device'?'selected':''}>Teacher (recorded)</option><option value="device" ${S.voiceMode==='device'?'selected':''}>Chromebook voice only</option></select></div></div>
  <div class="fld"><div><label for="vv">Chromebook voice</label><select id="vv"><option value="">Automatic (cutest available)</option>${VOICES.map(v=>`<option value="${esc(v.name)}" ${v.name===S.voice?'selected':''}>${esc(v.name)}</option>`).join('')}</select></div>
  <div><label for="vp">Cuteness (pitch)</label><input id="vp" type="range" min="1" max="2" step="0.05" value="${S.pitch||1.45}"><label for="vr">Speed</label><input id="vr" type="range" min="0.7" max="1.2" step="0.05" value="${S.rate||.95}"></div></div>
  <div class="row"><button class="btn" data-act="vtest">Test the voice</button></div>
