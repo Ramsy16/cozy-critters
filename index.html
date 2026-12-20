@@ -21,6 +21,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid 
 .bar{display:flex;align-items:center;gap:12px;padding:12px 16px;max-width:1240px;margin:auto}
 .bar h1{flex:1;margin:0;font-size:clamp(22px,4vw,34px);line-height:1.05;color:#fff;text-shadow:0 3px 0 #0002}
 .round{width:56px;height:56px;border-radius:50%;background:var(--card);box-shadow:0 5px 0 #0002;display:grid;place-items:center;font-size:28px}
+#fs svg{width:30px;height:30px}
+body.fs .round{width:66px;height:66px;font-size:32px}body.fs #fs svg{width:36px;height:36px}
+button,[data-act]{touch-action:manipulation}
 .pill{display:flex;align-items:center;gap:6px;background:var(--card);border-radius:30px;padding:8px 16px;box-shadow:0 5px 0 #0002;font-size:22px}
 .pill svg{width:28px;height:28px}
 main{max-width:1240px;margin:auto;padding:8px 16px 40px}
@@ -250,6 +253,7 @@ body[data-world=biscuit]{background:linear-gradient(#FFCB6B,#FF9F6B 80%,#7BC74D 
   <button class="round hide" id="back" aria-label="Back">&#8592;</button>
   <h1 id="ttl">Cozy Critters</h1>
   <div class="pill hide" id="stars"></div>
+  <button class="round" id="fs" aria-label="Full screen" title="Full screen"></button>
 </header>
 <main id="app"><p class="who">Loading…</p></main>
 <div class="conf" id="conf"></div>

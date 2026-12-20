@@ -500,13 +500,15 @@ function parentScreen(msg){
  <div class="fld"><div><label for="vv">Chromebook voice</label><select id="vv"><option value="">Automatic (cutest available)</option>${VOICES.map(v=>`<option value="${esc(v.name)}" ${v.name===S.voice?'selected':''}>${esc(v.name)}</option>`).join('')}</select></div>
  <div><label for="vp">Cuteness (pitch)</label><input id="vp" type="range" min="1" max="2" step="0.05" value="${S.pitch||1.45}"><label for="vr">Speed</label><input id="vr" type="range" min="0.7" max="1.2" step="0.05" value="${S.rate||.95}"></div></div>
  <div class="row"><button class="btn" data-act="vtest">Test the voice</button></div>
+ <h3>Full screen</h3><p>Full screen hides the browser bars so the buttons are bigger and easier to tap. The corner button turns it on and off.</p>
+ <div class="fld"><div><label for="af">Start full screen</label><select id="af"><option value="" ${S.autoFs!==false?'selected':''}>Yes, at the first tap</option><option value="off" ${S.autoFs===false?'selected':''}>No, only with the button</option></select></div></div>
  <h3>Stories per day</h3><p>How many earned stories can be read each day. Kids keep earning more by finishing games.</p>
  <div class="step"><button data-act="lim" data-d="-1" aria-label="Fewer">−</button><b id="lim">${S.storyLimit}</b><button data-act="lim" data-d="1" aria-label="More">+</button></div>
  <div class="row" style="margin-top:22px"><button class="btn main" data-act="saveset">Save and exit</button></div>
  <p class="note" id="msg">${esc(msg||'')}</p>
  </div>`;
 }
-function readForm(){const vv=$('#vv');if(vv){S.voiceMode=$('#vm').value;S.voice=vv.value;S.pitch=+$('#vp').value;S.rate=+$('#vr').value}S.kids.forEach((k,i)=>{const n=$('#n'+i);if(!n)return;k.name=(n.value.trim()||k.name).slice(0,20);const g=$('#g'+i).value;if(g!==k.grade){k.grade=g;k.skills={}}k.guide=$('#u'+i).value})}
+function readForm(){const af=$('#af');if(af)S.autoFs=af.value!=='off';const vv=$('#vv');if(vv){S.voiceMode=$('#vm').value;S.voice=vv.value;S.pitch=+$('#vp').value;S.rate=+$('#vr').value}S.kids.forEach((k,i)=>{const n=$('#n'+i);if(!n)return;k.name=(n.value.trim()||k.name).slice(0,20);const g=$('#g'+i).value;if(g!==k.grade){k.grade=g;k.skills={}}k.guide=$('#u'+i).value})}
 
 /* ---------- events ---------- */
 let resetArm=null;
@@ -553,6 +555,22 @@ document.addEventListener('click',e=>{
   S.kids=S.kids.filter(k=>k.id!==t.dataset.id);resetArm=null;save();parentScreen('Child removed.')}
  if(act!=='reset'&&act!=='del')resetArm=null;
 });
+/* ---------- full screen ---------- */
+const FS_ON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
+ FS_OFF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>';
+const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
+const fsCan=!!(document.fullscreenEnabled||document.webkitFullscreenEnabled);
+let fsTried=false;
+function fsEnter(){const d=document.documentElement,f=d.requestFullscreen||d.webkitRequestFullscreen;if(!f)return;try{const r=f.call(d,{navigationUI:'hide'});if(r&&r.catch)r.catch(()=>{})}catch(e){}}
+function fsExit(){const f=document.exitFullscreen||document.webkitExitFullscreen;if(f)try{const r=f.call(document);if(r&&r.catch)r.catch(()=>{})}catch(e){}}
+function fsPaint(){const on=!!fsEl(),b=$('#fs');document.body.classList.toggle('fs',on);b.innerHTML=on?FS_OFF:FS_ON;b.setAttribute('aria-label',on?'Leave full screen':'Full screen');b.title=b.getAttribute('aria-label')}
+if(!fsCan)$('#fs').classList.add('hide');
+fsPaint();
+document.addEventListener('fullscreenchange',fsPaint);document.addEventListener('webkitfullscreenchange',fsPaint);
+$('#fs').addEventListener('click',()=>{fsTried=true;fsEl()?fsExit():fsEnter()});
+/* grown-ups can turn on "full screen at the first tap": once per app open, so the exit button still works */
+document.addEventListener('click',e=>{if(fsTried||!fsCan||S.autoFs===false||fsEl()||e.target.closest('#fs'))return;fsTried=true;fsEnter()},true);
+
 $('#back').addEventListener('click',()=>{
  hush()
  if(rec){try{rec.abort()}catch(e){}rec=null}
