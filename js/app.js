@@ -5,7 +5,8 @@ const KEY='cozycritters.v1';
 const newKid=(name,grade,guide)=>({id:'k'+Date.now().toString(36)+(Math.random()*1e4|0),name,grade,guide,stars:0,plush:[],tickets:0,skills:{}});
 const fresh=()=>({kids:[newKid('Big Sister','K','luma'),newKid('Little Sister','PK','neve')],storyLimit:2});
 let S;
-try{S=JSON.parse(localStorage.getItem(KEY))||fresh()}catch(e){S=fresh()}
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!Array.isArray(S.kids)||!S.kids.length)S=fresh();
 S.kids.forEach(k=>{k.skills=k.skills||{};if(!k.grade){k.grade=k.age>=4?'K':'PK';k.guide=k.age>=4?'luma':'neve'}});
 const GRADES={PK:'Pre-K',K:'Kindergarten','1':'1st grade','2':'2nd grade','3':'3rd grade','4':'4th grade','5':'5th grade','6':'6th grade'};
 /* advanced start: each grade begins a step or two ahead */
@@ -30,7 +31,9 @@ function pickVoice(){
  for(const p of PREF){const v=VOICES.find(x=>p.test(x.name));if(v)return v}
  return VOICES.find(v=>v.lang==='en-US')||VOICES[0]||null;
 }
-function tts(t,done){try{const u=new SpeechSynthesisUtterance(t);const v=pickVoice();if(v)u.voice=v;u.lang=v?v.lang:'en-US';u.pitch=S.pitch||1.45;u.rate=S.rate||.95;if(done){u.onend=done;u.onerror=done}speechSynthesis.speak(u)}catch(e){done&&done()}}
+let utter=null;/* kept so the browser can't discard a line before its end event */
+function tts(t,done){let over=false,started=false;const fin=()=>{if(!over){over=true;done&&done()}};
+ try{const u=utter=new SpeechSynthesisUtterance(t);const v=pickVoice();if(v)u.voice=v;u.lang=v?v.lang:'en-US';u.pitch=S.pitch||1.45;u.rate=S.rate||.95;u.onstart=()=>{started=true};u.onend=u.onerror=fin;speechSynthesis.speak(u);setTimeout(()=>{if(!started)fin()},6000)}catch(e){fin()}}
 /* recorded voice (Teacher, made with VoiceStudio): whole-sentence clip, else the longest recorded phrases joined together, else device voice.
    index.json maps a line to its own file, or to [pack, start, length] inside audio/packN.mp3 */
 let CLIPS=null,vtok=0,vaud=null,vbusy=false;
@@ -42,6 +45,9 @@ function nextAfter(ms,then=next){const g=game,i=g.i,t0=Date.now();let quiet=0;
   if(vbusy)quiet=0;else if(!quiet)quiet=now;
   if(now-t0>=ms+20000||(now-t0>=ms&&quiet&&now-quiet>=GAP)){then();return}
   setTimeout(go,50)};go()}
+/* true only while the child is still on the question that was showing when this was called */
+const still=()=>{const g=game,i=g.i;return ()=>game===g&&g.i===i&&view==='play'};
+function sayQ(){const ok=still();setTimeout(()=>{if(ok())say(game.q.say)},250)}
 let actx=null,vsrc=null;const PACKS={};
 const ac=()=>actx||(actx=new (window.AudioContext||window.webkitAudioContext)());
 const getPack=n=>PACKS[n]||(PACKS[n]=fetch('audio/'+n+'.mp3').then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}).catch(e=>{delete PACKS[n];throw e}));
@@ -82,11 +88,11 @@ const gname=id=>id==='sci'&&kid&&!reader(K())?'Little Explorers':GAMES[id].name;
 const skill=(k,g)=>k.skills[g]||(k.skills[g]={lvl:Math.min(GAMES[g].max,(START[k.grade]||{})[g]||(START[k.grade]?1:GAMES[g].max)),run:0});
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),2200)}
 
-function world(g){document.body.dataset.world=g||'';const d=$('#deco');
+function world(g){const d=$('#deco');if(document.body.dataset.world===(g||''))return;document.body.dataset.world=g||'';
  const n=g==='neve'?'flake':g==='luma'?'spark':'';
  d.innerHTML=n?Array.from({length:14},(_,i)=>`<i class="${n}" style="left:${(i*37+11)%100}%;top:${(i*53+7)%78}%;transform:scale(${.6+(i%4)*.25})"></i>`).join(''):'';}
 function buddy(text,show=true){const b=$('#buddy');if(!kid||!show){b.classList.add('hide');return}
- b.classList.remove('hide');b.querySelector('.art').innerHTML=GUIDE[K().guide].svg;const t=b.querySelector('.bub');t.textContent=text||'';t.classList.toggle('hide',!text);
+ b.classList.remove('hide');const gd=K().guide;if(b.dataset.g!==gd){b.dataset.g=gd;b.querySelector('.art').innerHTML=GUIDE[gd].svg}const t=b.querySelector('.bub');t.textContent=text||'';t.classList.toggle('hide',!text);
  b.classList.remove('hop');void b.offsetWidth;b.classList.add('hop')}
 function chrome(title,back,stars){
  world(kid?K().guide:'');if(view!=='play')buddy('',false);
@@ -155,6 +161,7 @@ function next(first){
  for(let t=0;t<12;t++){q=GAMES[game.id].gen(lvl);if(!game.seen.has(q.key))break}
  game.seen.add(q.key);game.q=q;
  q.kind==='say'?sayScreen():q.kind==='spell'?spellScreen():q.kind==='type'?typeScreen():qScreen();
+ if(q.kind==='spell'||q.kind==='type')sayQ();
 }
 function topRow(){
  const lvl=skill(K(),game.id).lvl;
@@ -169,7 +176,7 @@ function qScreen(){
   <div class="opts ${n===4?'c4':n===2?'c2':''}">${q.opts.map((o,j)=>`<button class="opt ${q.ocls||''}" style="background:${cols[j%cols.length]}" data-act="ans" data-v="${esc(o.v)}">${o.h}</button>`).join('')}</div>
  </div>`;
  if(q.timed){game.t0=Date.now();app.querySelector('.stage').insertAdjacentHTML('afterbegin','<div class="timer"><i></i></div>')}
- setTimeout(()=>say(q.say),250);
+ sayQ();
 }
 const CHEERS=['Great job!','You got it!','Correct!','Amazing!','Nice!','Perfect!','Hooray!','Got it!','Yes!'];let lastCheer='';
 function cheer(){let c;do{c=pick(CHEERS)}while(c===lastCheer);return lastCheer=c}
@@ -215,7 +222,7 @@ function sayScreen(msg){
   <div class="row" style="justify-content:center">${help?`<button class="go alt" data-act="hearword">Hear it</button><button class="go" data-act="saidit">I said it!</button>`:''}</div>
   <p class="hint" id="hint">${esc(msg||(SR&&!game.noMic?'Tap the red button, then say the word.':'Read it to a grown-up, then tap "I said it!"'))}</p>
  </div>`;
- if(!msg)setTimeout(()=>say(q.say),250);
+ if(!msg)sayQ();
 }
 const lev=(a,b)=>{const d=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1;j<=b.length;j++)d[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length]};
 const SOUNDS={to:['two','too'],the:['da','duh','thuh'],here:['hear'],there:['their',"they're"],red:['read'],one:['won'],ten:['10'],queen:['quinn']};
@@ -226,7 +233,7 @@ function heard(alts,w){
 function listen(btn){
  if(game.lock||rec)return;
  hush()
- try{rec=new SR()}catch(e){game.noMic=true;return sayScreen()}
+ let r;try{r=rec=new SR()}catch(e){game.noMic=true;return sayScreen()}
  rec.lang='en-US';rec.maxAlternatives=5;rec.interimResults=false;
  btn.classList.add('live');$('#hint').textContent='Listening…';
  let got=false;
@@ -234,8 +241,8 @@ function listen(btn){
   if(heard(alts,game.q.word)){$('#hint').textContent='I heard you!';right()}
   else{game.wrong++;if(game.wrong===2)missed();sayScreen(game.wrong>=2?'Good try! Tap "Hear it" for help.':'Hmm, let\'s try that again.');say(game.wrong>=2?'Good try! You can hear it, then say it again.':'Let\'s try that again.')}};
  rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'||e.error==='network'){game.noMic=true;sayScreen(e.error==='network'?'The mic needs the internet. Read it to a grown-up instead.':'The mic is turned off. Read it to a grown-up instead.')}};
- rec.onend=()=>{rec=null;btn.classList.remove('live');if(!got&&!game.lock&&!game.noMic){const h=$('#hint');if(h)h.textContent='I didn\'t hear anything. Tap the button and try again.'}};
- rec.start();
+ rec.onend=()=>{if(rec===r)rec=null;btn.classList.remove('live');if(!got&&!game.lock&&!game.noMic){const h=$('#hint');if(h)h.textContent='I didn\'t hear anything. Tap the button and try again.'}};
+ try{rec.start()}catch(e){rec=null;btn.classList.remove('live');$('#hint').textContent='Tap the button and try again.'}
 }
 
 /* --- Spell It: tap letter tiles --- */
@@ -252,14 +259,16 @@ function spellScreen(){
 }
 function tapTile(i){
  const q=game.q;if(game.lock)return;
+ if(game.typed.length>=q.word.length)game.typed=[];
  game.typed.push({i,c:q.tiles[i]});say(q.tiles[i]);
  if(game.typed.length<q.word.length)return spellScreen();
  const w=game.typed.map(t=>t.c).join('');
  if(w===q.word){game.lock=true;spellScreen();game.q.good=`Yes! ${q.word.split('').join(', ')}. ${q.word}!`;game.typed=[];right();return}
+ const ok=still(),tried=game.typed;
  game.wrong++;spellScreen();app.querySelector('.slots').classList.add('no');
  if(game.wrong>=2){game.lock=true;missed();say(`Let's spell it together. ${q.word.split('').join(', ')}. ${q.word}.`);buddy(q.word);
-  setTimeout(()=>{game.typed=q.word.split('').map(c=>({i:-1,c}));spellScreen();nextAfter(1800,()=>{game.typed=[];next()})},400)}
- else{say('Almost! Try again.');buddy('Almost! Try again.');setTimeout(()=>{game.typed=[];spellScreen()},900)}
+  setTimeout(()=>{if(!ok())return;game.typed=q.word.split('').map(c=>({i:-1,c}));spellScreen();nextAfter(1800,()=>{game.typed=[];next()})},400)}
+ else{say('Almost! Try again.');buddy('Almost! Try again.');setTimeout(()=>{if(ok()&&game.typed===tried){game.typed=[];spellScreen()}},900)}
 }
 
 /* --- Maze: guide walks to the stuffed animal --- */
@@ -280,7 +289,7 @@ function mazeScreen(){
   <div class="mz-wrap"><div class="maze" style="grid-template-columns:repeat(${N},1fr)">${W.map((c,i)=>`<button class="mc" data-act="mz" data-i="${i}" style="border-top-width:${c.n?4:0}px;border-bottom-width:${c.s?4:0}px;border-left-width:${c.w?4:0}px;border-right-width:${c.e?4:0}px">${i===at?`<span class="me">${GUIDE[K().guide].svg}</span>`:i===N*N-1?plushSVG(p):''}</button>`).join('')}</div>
   <div class="pad"><button data-act="mzd" data-d="n" aria-label="Up">▲</button><div><button data-act="mzd" data-d="w" aria-label="Left">◀</button><button data-act="mzd" data-d="e" aria-label="Right">▶</button></div><button data-act="mzd" data-d="s" aria-label="Down">▼</button></div></div>
  </div>`;
- if(at===0&&!game.mz.said){game.mz.said=1;setTimeout(()=>say(game.q.say),250)}
+ if(at===0&&!game.mz.said){game.mz.said=1;sayQ()}
 }
 function mazeMove(d){
  const m=game.mz;if(!m||game.lock)return;const N=m.n,c=m.W[m.at];
@@ -296,7 +305,6 @@ const FING={q:1,a:1,z:1,w:2,s:2,x:2,e:3,d:3,c:3,r:4,f:4,v:4,t:4,g:4,b:4,y:5,h:5,
 function typeScreen(){
  view='play';chrome('Key Quest',true,true);buddy('');
  const q=game.q;game.pos=game.pos||0;const nx=q.text[game.pos]||'';
- if(!game.ts)game.ts=Date.now();
  app.innerHTML=`<div class="stage">${topRow()}
   <div class="ask"><button class="round" data-act="hear" aria-label="Hear it again">${SPK}</button><span>Type it on the keyboard</span></div>
   <div class="typer">${q.text.split('').map((c,i)=>`<i class="${i<game.pos?'ok':i===game.pos?'cur':''}">${c===' '?'&nbsp;':esc(c)}</i>`).join('')}</div>
@@ -306,14 +314,14 @@ function typeScreen(){
 }
 function typeKey(e){
  if(view==='play'&&game&&GAMES[game.id].maze){const d={ArrowUp:'n',ArrowDown:'s',ArrowLeft:'w',ArrowRight:'e'}[e.key];if(d){e.preventDefault();mazeMove(d)}return}
- if(view!=='play'||!game||!game.q||game.q.kind!=='type'||game.lock)return;
+ if(view!=='play'||!game||!game.q||game.q.kind!=='type'||game.lock||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;
  const ch=e.key.length===1?e.key.toLowerCase():null;if(!ch)return;e.preventDefault();
- const q=game.q,want=q.text[game.pos];game.keys=(game.keys||0)+1;
+ const q=game.q,want=q.text[game.pos];if(!game.ts)game.ts=Date.now();game.keys=(game.keys||0)+1;
  if(ch===want){game.pos++;game.hits=(game.hits||0)+1;
   if(game.pos>=q.text.length){const k=K();const mins=(Date.now()-game.ts)/60000,wpm=Math.round(q.text.length/5/Math.max(mins,.01)),acc=Math.round(100*game.hits/game.keys);
    game.stat=` ${wpm} words a minute, ${acc}% right.`;typeScreen();game.pos=0;game.ts=0;game.hits=0;game.keys=0;game.q.good=acc>=90?'Great typing!':'Nice! Keep practicing.';game.wrong=acc>=90?0:1;right();return}
   typeScreen()}
- else{game.typeMiss=(game.typeMiss||0)+1;const c=app.querySelector('.typer .cur');c&&(c.classList.remove('no'),void c.offsetWidth,c.classList.add('no'))}
+ else{const c=app.querySelector('.typer .cur');c&&(c.classList.remove('no'),void c.offsetWidth,c.classList.add('no'))}
 }
 document.addEventListener('keydown',typeKey);
 
@@ -333,21 +341,23 @@ function puzzleScreen(){
  const b=$('#board').getBoundingClientRect(),cw=b.width/c,ch=b.height/r;
  app.querySelectorAll('.pc').forEach(e=>{e.style.width=cw+'px';e.style.height=ch+'px'});
  game.q={say:`Drag the pieces to build ${p.name}.`};
- setTimeout(()=>say(game.q.say),250);
+ sayQ();
 }
 app.addEventListener('pointerdown',e=>{
  const pc=e.target.closest('.pc:not(.done)');if(!pc)return;
- e.preventDefault();const r=pc.getBoundingClientRect();
- drag={pc,dx:e.clientX-r.left,dy:e.clientY-r.top,w:r.width,h:r.height};
+ e.preventDefault();if(drag&&drag.pc.isConnected)return;const r=pc.getBoundingClientRect();
+ /* hold the piece's place in the tray, so the board doesn't slide while it is being dragged */
+ const gap=document.createElement('div');gap.style.width=r.width+'px';gap.style.height=r.height+'px';pc.before(gap);
+ drag={pc,gap,id:e.pointerId,dx:e.clientX-r.left,dy:e.clientY-r.top,w:r.width,h:r.height};
  pc.setPointerCapture(e.pointerId);
  Object.assign(pc.style,{position:'fixed',left:r.left+'px',top:r.top+'px',zIndex:50});pc.classList.add('lift');
 });
-app.addEventListener('pointermove',e=>{if(!drag)return;drag.pc.style.left=(e.clientX-drag.dx)+'px';drag.pc.style.top=(e.clientY-drag.dy)+'px'});
+app.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;drag.pc.style.left=(e.clientX-drag.dx)+'px';drag.pc.style.top=(e.clientY-drag.dy)+'px'});
 const endDrag=e=>{
- if(!drag)return;const {pc,w,h}=drag;drag=null;
+ if(!drag||e.pointerId!==drag.id)return;const {pc,gap,w,h}=drag;drag=null;
  const r=pc.getBoundingClientRect(),cx=r.left+w/2,cy=r.top+h/2;
  const cell=[...app.querySelectorAll('.cell')].find(c=>{const b=c.getBoundingClientRect();return cx>=b.left&&cx<=b.right&&cy>=b.top&&cy<=b.bottom});
- Object.assign(pc.style,{position:'',left:'',top:'',zIndex:''});pc.classList.remove('lift');
+ gap.remove();Object.assign(pc.style,{position:'',left:'',top:'',zIndex:''});pc.classList.remove('lift');
  if(cell&&cell.dataset.i===pc.dataset.i&&!cell.firstChild){
   pc.style.width='100%';pc.style.height='100%';cell.append(pc);pc.classList.add('done');game.left--;
   if(game.left===0){game.lock=true;const k=K();k.stars++;save();chrome('Puzzles',true,true);say(`You made ${game.p.name}!`);nextAfter(2200)}
@@ -385,7 +395,7 @@ function diffScreen(){
   <div class="dfcount">${Array.from({length:total},(_,j)=>`<i class="${j<m.found.size?'on':''}">${j<m.found.size?STAR:''}</i>`).join('')}</div>
  </div>`;
  app.querySelectorAll('.dfs').forEach(s=>s.addEventListener('click',e=>diffClick(e,s)));
- if(!m.said){m.said=1;buddy('Look closely!');setTimeout(()=>say(game.q.say),250)}
+ if(!m.said){m.said=1;buddy('Look closely!');sayQ()}
 }
 function diffClick(e,svg){
  const m=game.df;if(!m||game.lock)return;
@@ -398,7 +408,7 @@ function diffClick(e,svg){
   else{const c=cheer();say(c);buddy(c)}
  }else if(![...m.found].some(near)){
   m.miss++;say('Try another spot.');buddy('Look again!');
-  if(m.miss%3===0){m.hint=m.diffs.find(j=>!m.found.has(j));diffScreen();setTimeout(()=>{if(game.df===m){m.hint=-1;diffScreen()}},2200)}
+  if(m.miss%3===0){m.hint=m.diffs.find(j=>!m.found.has(j));diffScreen();const ok=still();setTimeout(()=>{if(ok()&&game.df===m){m.hint=-1;diffScreen()}},2200)}
  }
 }
 
@@ -435,7 +445,8 @@ const artHTML=a=>a.map(x=>GUIDE[x]?`<span class="gart">${GUIDE[x].svg}</span>`:p
 function storyTap(){
  view='books';const k=K();k.books=k.books||[];chrome('Story Time',true,true);
  const left=Math.max(0,S.storyLimit-readToday(k));
- const msg=left<1?'All done with stories for today. Come back tomorrow!':k.tickets>0?`Pick a story! You have ${k.tickets} new ${k.tickets===1?'story':'stories'} to open.`:k.books.length?'Read a story you opened before, or play a game to open a new one.':'Play a game to open your first story!';
+ const unread=booksFor(k).some(b=>!k.books.includes(b.id));
+ const msg=left<1?'All done with stories for today. Come back tomorrow!':!unread?'You opened every story! Pick a favorite to read again.':k.tickets>0?`Pick a story! You have ${k.tickets} new ${k.tickets===1?'story':'stories'} to open.`:k.books.length?'Read a story you opened before, or play a game to open a new one.':'Play a game to open your first story!';
  app.innerHTML=`<div class="shelf"><h2>${esc(k.name)}'s stories</h2><p>${esc(msg)}</p>
  <div class="books">${booksFor(k).map(b=>{const has=k.books.includes(b.id);const c=b.pages[0].art[0];
   return `<button class="bk ${has?'':'nw'}" data-act="book" data-id="${b.id}"><span class="cv">${GUIDE[c]?`<span class="gart">${GUIDE[c].svg}</span>`:pic(c)}</span><b>${esc(b.title)}</b><small>${has?'Read again':k.tickets>0?'New!':'Locked'}</small></button>`}).join('')}</div></div>`;
@@ -545,7 +556,7 @@ document.addEventListener('click',e=>{
  else if(act==='reset'){
   readForm();
   if(resetArm!==t.dataset.id){resetArm=t.dataset.id;save();parentScreen();const b=app.querySelector(`[data-act=reset][data-id=${t.dataset.id}]`);b.textContent='Tap again to erase stars, friends, stories and levels';return}
-  const k=S.kids.find(k=>k.id===t.dataset.id);Object.assign(k,{stars:0,plush:[],tickets:0,skills:{}});resetArm=null;save();parentScreen(`${k.name}'s progress was reset.`);
+  const k=S.kids.find(k=>k.id===t.dataset.id);Object.assign(k,{stars:0,plush:[],tickets:0,skills:{},books:[],sRead:0});resetArm=null;save();parentScreen(`${k.name}'s progress was reset.`);
  }
  else if(act==='saveset'){readForm();save();pickScreen()}
  else if(act==='vtest'){readForm();save();say('Hi friend! Can you find the letter B? Yay, you did it, superstar!')}

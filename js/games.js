@@ -32,7 +32,7 @@ const PH={
  2:[['ship','chip','sip'],['chin','shin','thin'],['shop','chop','top'],['bath','bash','bat'],['wish','with','wit'],['duck','dusk','dug'],['much','mush','mud'],['shed','sled','fed']],
  3:[['frog','fog','flog'],['stop','top','spot'],['clap','cap','lap'],['drip','dip','rip'],['swim','slim','skim'],['crab','cab','grab'],['plum','plus','pump'],['snack','stack','sack']],
  4:[['cape','cap','cope'],['kite','kit','cute'],['hope','hop','hoop'],['cube','cub','cab'],['tape','tap','type'],['bike','bake','bite'],['rope','robe','rose']],
- 5:[['rain','ran','rein'],['boat','bat','beat'],['seed','sad','sod'],['coin','cone','corn'],['light','lit','late'],['book','boot','bake'],['play','plan','pray']]
+ 5:[['rain','ran','run'],['boat','bat','beat'],['seed','sad','sod'],['coin','cone','corn'],['light','lit','late'],['book','boot','bake'],['play','plan','pray']]
 };
 const GAP={cat:'a',dog:'o',pig:'i',fox:'o',sun:'u',hat:'a',cup:'u',bus:'u',bed:'e',box:'o'};
 function genPhon(l){
@@ -66,7 +66,7 @@ function genRead(l){
 }
 
 const SAYW={1:['cat','sun','hat','dog','pig','bed','cup','map','red','big','run','ten'],2:['ship','fish','frog','star','stop','chin','duck','clap','swim','shop'],3:['the','said','come','have','what','they','look','here','where','there'],4:['rain','boat','kite','cake','tree','play','light','book','snake','queen']};
-function genSay(l){const w=pick(SAYW[l]);return {key:w,kind:'say',word:w,say:'Read this word out loud. Tap the microphone, then say it.'}}
+function genSay(l){const w=pick(SAYW[l]);return {key:w,kind:'say',word:w,say:'Read this word out loud. Tap the microphone, then say it.',good:`Yes! ${w}!`}}
 
 /* ---------- math (older child) ---------- */
 const THINGS=['apple','star','fish','ball','cake','sun'];
@@ -81,7 +81,7 @@ function genMath(l){
  else if(l===5){const c=rnd(6,20);a=rnd(1,c-1);ans=c-a;
   return {key:`${a}+?=${c}`,say:`${a} plus what makes ${c}?`,head:`${a} + <span class="q">?</span> = ${c}`,opts:numOpts(ans),ans:String(ans),good:`Yes! ${a} plus ${ans} is ${c}!`}}
  else if(l===6){const n=rnd(11,99),t=n/10|0,o=n%10;
-  const opts=[...new Set([n,o*10+t,n+10,n-10,n+1].filter(x=>x>0&&x<100))].slice(0,3);
+  const opts=[...new Set([n,o*10+t,n+10,n-10,n+1,n-1].filter(x=>x>0&&x<100))].slice(0,3);
   return {key:'pv'+n,say:'Each tall bar is ten. Each little block is one. What number is this?',head:'What number is this?',
    vis:`<div class="pv">${'<i class="rod"></i>'.repeat(t)}<span class="ones">${'<i class="cube"></i>'.repeat(o)}</span></div>`,opts:txt(shuffle(opts)),ans:String(n),good:`Yes! ${t} tens and ${o} ones is ${n}!`}}
  else if(l===7){op=pick(['+','-']);
