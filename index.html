@@ -246,6 +246,19 @@ body[data-world=biscuit]{background:linear-gradient(#FFCB6B,#FF9F6B 80%,#7BC74D 
 .dfr{fill:none;stroke:#FF4F8B;stroke-width:4;pointer-events:none}
 .dfcount{display:flex;gap:8px;justify-content:center;margin-top:12px}.dfcount i{width:38px;height:38px;border-radius:50%;background:#FFF4D6;border:3px dashed #E0A21B;display:grid;place-items:center}.dfcount i.on{border-style:solid;background:#FFE6A8}.dfcount i svg{width:26px}
 </style>
+<style>
+.jstage{padding:12px 14px 14px;border-radius:28px}.jstage .top{margin-bottom:10px}
+.jhear{background:var(--sun);color:#1d2440}#jcount{font-size:22px}
+.jwrap{display:flex;gap:18px;align-items:center;justify-content:center}
+.jboard{position:relative;flex:none;border-radius:6px;background:#fff;box-shadow:0 0 0 4px #7B6CF6}
+.jghost{position:absolute;inset:0;width:100%;height:100%}
+.jtray{display:grid;flex:none}.jtray div{display:grid;place-items:center}
+.jp{touch-action:none;cursor:grab;filter:drop-shadow(0 3px 2px #0004)}
+.jp.lift{cursor:grabbing;filter:drop-shadow(0 10px 8px #0005)}
+.jp.done{position:absolute;filter:none;cursor:default;pointer-events:none}
+.jglow{position:absolute;border-radius:10px;background:#FFC93C77;box-shadow:0 0 0 4px #FFB020;animation:dfp .6s 4;pointer-events:none}
+.jboard.win{animation:hop .5s 2}
+</style>
 </head>
 <body>
 <div id="deco"></div>

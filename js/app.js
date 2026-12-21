@@ -85,7 +85,7 @@ let hiSay='',kid=null,game=null,view='pick',gateAns=0,drag=null;
 const K=()=>S.kids.find(k=>k.id===kid);
 const reader=k=>k.grade!=='PK';
 const gname=id=>id==='sci'&&kid&&!reader(K())?'Little Explorers':GAMES[id].name;
-const skill=(k,g)=>k.skills[g]||(k.skills[g]={lvl:Math.min(GAMES[g].max,(START[k.grade]||{})[g]||(START[k.grade]?1:GAMES[g].max)),run:0});
+const skill=(k,g)=>k.skills[g]||(k.skills[g]={lvl:Math.min(GAMES[g].max,(START[k.grade]||{})[g]||(START[k.grade]||GAMES[g].jigsaw?1:GAMES[g].max)),run:0});
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),2200)}
 
 function world(g){const d=$('#deco');if(document.body.dataset.world===(g||''))return;document.body.dataset.world=g||'';
@@ -131,6 +131,7 @@ const TILE={
  fact:{g:'<svg viewBox="0 0 64 64"><path d="M36 4L12 36h16l-4 24 26-34H34z" fill="#FFE66D"/></svg>',s:'Fast facts',col:'#FF6F61'},
  story:{g:BOOK,s:'Read and think',col:'#3D8BFD'},
  diff:{g:'<svg viewBox="0 0 64 64"><rect x="4" y="12" width="26" height="30" rx="5" fill="#fff"/><rect x="34" y="12" width="26" height="30" rx="5" fill="#FFE6A8"/><circle cx="40" cy="40" r="11" fill="none" stroke="#fff" stroke-width="5"/><path d="M48 48l10 10" stroke="#fff" stroke-width="6" stroke-linecap="round"/></svg>',s:'Look closely',col:'#E8569B'},
+ jig:{g:PUZ,s:'Build a big picture',col:'#7B6CF6'},
  maze:{g:'<svg viewBox="0 0 64 64"><path d="M8 8h48v48H8zM8 24h32M24 24v16M40 40h16M24 56V40" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"/></svg>',s:'Find the way',col:'#7B6CF6'},
  type:{g:'<svg viewBox="0 0 64 40"><rect x="2" y="4" width="60" height="32" rx="5" fill="#fff"/><g fill="#9C6ADE">'+[0,1,2,3,4,5].map(i=>`<rect x="${7+i*9}" y="10" width="7" height="7" rx="1.5"/>`).join('')+'<rect x="16" y="23" width="32" height="7" rx="1.5"/></g></svg>',s:'Learn to type',col:'#00A884'}
 };
@@ -147,7 +148,7 @@ function homeScreen(){
 
 /* ---------- playing a game ---------- */
 function startGame(id){
- game={id,i:0,n:GAMES[id].puzzle||GAMES[id].maze||GAMES[id].diff?3:id==='fact'?10:id==='type'?8:6,seen:new Set()};
+ game={id,i:0,n:GAMES[id].jigsaw?1:GAMES[id].puzzle||GAMES[id].maze||GAMES[id].diff?3:id==='fact'?10:id==='type'?8:6,seen:new Set()};
  next(true);
 }
 function next(first){
@@ -155,6 +156,7 @@ function next(first){
  if(game.i>=game.n)return winScreen();
  game.wrong=0;game.lock=false;game.count=0;game.typed=[];game.pos=0;game.ts=0;game.stat='';
  if(GAMES[game.id].puzzle)return puzzleScreen();
+ if(GAMES[game.id].jigsaw)return jigScreen();
  if(GAMES[game.id].maze)return mazeScreen();
  if(GAMES[game.id].diff){game.df=null;return diffScreen()}
  const lvl=skill(K(),game.id).lvl;let q;
@@ -366,6 +368,154 @@ const endDrag=e=>{
 };
 app.addEventListener('pointerup',endDrag);app.addEventListener('pointercancel',endDrag);
 
+/* --- Jigsaw Puzzles (big kids): 10 pieces at level 1, 5 more each level --- */
+const JGRID=[[5,2],[5,3],[5,4],[5,5],[6,5],[7,5],[8,5],[9,5],[10,5]];/* [columns, rows] by level */
+const JTRAY=10;/* most loose pieces shown at one time */
+/* the Spot the Difference scenes (not the black and white one), plus two with the guides */
+const JPICS=(()=>{
+ const scene=(id,extra='')=>{const s=SCENES.find(s=>s.id===id);return `<svg viewBox="0 0 400 300">${s.bg}${s.busy||''}${extra?'':s.parts.map(p=>p.a).join('')}${extra}</svg>`};
+ const put=(svg,x,y,w,h)=>svg.replace('<svg ',`<svg x="${x}" y="${y}" width="${w}" height="${h}" `);
+ const out=['picnic','stage','castle','beach','bedroom','bakery','sea','space'].map(id=>({id,svg:()=>scene(id)}));
+ out.push({id:'luma-show',svg:()=>scene('stage',put(plushSVG(P.unicorn),48,176,100,114)+put(plushSVG(P.cat),252,176,100,114)+put(GUIDE.luma.svg,102,28,196,262))},
+  {id:'beach-friends',svg:()=>scene('beach',put(GUIDE.biscuit.svg,77,70,166,222)+put(plushSVG(P.bunny),206,162,106,121)+put(plushSVG(P.penguin),296,162,106,121))});
+ return out;
+})();
+let jdrag=null,jsize=0;
+function jigScreen(){
+ view='play';chrome(GAMES.jig.name,true,true);buddy('',false);jdrag=null;
+ const k=K(),lvl=skill(k,'jig').lvl;
+ /* the puzzle is saved after each piece, so a child can leave and finish it later */
+ let j=k.jig;
+ if(!j||j.l!==lvl||!JPICS.some(p=>p.id===j.pic)){
+  const seen=k.jigSeen||[],pics=JPICS.filter(p=>!seen.includes(p.id)),pic=pick(pics.length?pics:JPICS).id;
+  k.jigSeen=[...seen,pic].slice(-(JPICS.length-2));
+  j=k.jig={l:lvl,pic,seed:rnd(1,99999),done:[]};save();
+ }
+ const [c,r]=JGRID[lvl-1],n=c*r;
+ if(game.jg!==j){game.jg=j;game.jq=shuffle(Array.from({length:n},(_,i)=>i).filter(i=>!j.done.includes(i)));game.jt=game.jq.splice(0,JTRAY);game.jm={}}
+ game.q={say:'Make the picture. Look for the spot.'};
+ app.innerHTML=`<div class="stage wide jstage"><div class="top"><button class="round jhear" data-act="hear" aria-label="Hear it again">${SPK}</button><span class="lvl">Level ${lvl}</span><b id="jcount"></b><button class="btn main" id="jmore" data-act="jmore">More pieces</button></div>
+  <div class="jwrap"><div class="jboard" id="jboard"><canvas class="jghost"></canvas></div><div class="jtray" id="jtray"></div></div></div>`;
+ const wrap=app.querySelector('.jwrap'),B=$('#jboard'),T=$('#jtray');
+ const W=wrap.clientWidth,H=Math.max(260,innerHeight-(wrap.getBoundingClientRect().top+scrollY)-56),side=W>H;
+ const bw=Math.floor(side?Math.min(W*.64,H*4/3):Math.min(W,H*.6*4/3)),bh=Math.floor(bw*3/4);
+ const tw=side?W-bw-18:W,th=side?bh:Math.max(180,H-bh-18);
+ wrap.style.flexDirection=side?'row':'column';
+ Object.assign(B.style,{width:bw+'px',height:bh+'px'});Object.assign(T.style,{width:tw+'px',height:th+'px'});
+ const w=bw/c,h=bh/r,t=Math.min(w,h)*.22,pw=w+2*t,ph=h+2*t;
+ /* biggest tray size that still fits every loose piece */
+ const slots=Math.min(JTRAY,n);let sc=0,cols=1;
+ for(let q=1;q<=slots;q++){const s=Math.min(1,tw/q/pw,th/Math.ceil(slots/q)/ph);if(s>sc){sc=s;cols=q}}
+ T.style.gridTemplateColumns=`repeat(${cols},1fr)`;T.style.gridTemplateRows=`repeat(${Math.ceil(slots/cols)},1fr)`;
+ game.jv={c,r,w,h,t,pw,ph,sc,img:null};
+ jigCount();
+ if(!game.jsaid){game.jsaid=1;sayQ()}
+ /* draw the picture once, then cut the pieces from it */
+ const v=game.jv,g=game,box=document.createElement('div');box.innerHTML=JPICS.find(p=>p.id===j.pic).svg();
+ const el=box.firstChild,dpr=Math.min(2,devicePixelRatio||1);el.setAttribute('width',bw*dpr);el.setAttribute('height',bh*dpr);
+ const im=new Image();
+ im.onload=()=>{
+  if(game!==g||g.jv!==v||view!=='play')return;
+  const m=document.createElement('canvas');m.width=bw*dpr;m.height=bh*dpr;m.getContext('2d').drawImage(im,0,0,m.width,m.height);v.img=m;v.dpr=dpr;
+  const gh=B.querySelector('.jghost');gh.width=m.width;gh.height=m.height;const x=gh.getContext('2d');
+  x.globalAlpha=.2;x.drawImage(m,0,0);x.globalAlpha=.35;x.scale(dpr,dpr);x.strokeStyle='#5b6585';x.lineWidth=1.5;
+  for(let i=0;i<n;i++){x.save();x.translate(i%c*w,(i/c|0)*h);x.stroke(jigPath(i));x.restore()}
+  j.done.forEach(jigPlace);jigTray();
+  if(j.done.length===n)jigDone();
+ };
+ im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(el));
+}
+/* outline of piece i, from its own top-left corner; both sides of a cut get the same tab */
+function jigPath(i){
+ const {c,r,w,h,t}=game.jv,x=i%c,y=i/c|0,p=new Path2D(),j=game.jg;
+ const tab=e=>((j.seed+e*7919)*2654435761>>>0)&65536?1:-1;/* e = number of the cut */
+ const right=(x,y)=>tab(y*c+x),low=(x,y)=>tab(1000+y*c+x);
+ p.moveTo(0,0);
+ /* side from (ax,ay) in direction (dx,dy); s: 1 = tab out, -1 = tab in, 0 = flat; outward is (dy,-dx) */
+ const edge=(ax,ay,dx,dy,L,s)=>{
+  const at=(u,o)=>[ax+dx*u+dy*o*s,ay+dy*u-dx*o*s],m=L/2;
+  if(s){p.lineTo(...at(m-.5*t,0));
+   p.bezierCurveTo(...at(m-.2*t,0),...at(m-.3*t,.2*t),...at(m-.45*t,.4*t));
+   p.bezierCurveTo(...at(m-.85*t,1.08*t),...at(m+.85*t,1.08*t),...at(m+.45*t,.4*t));
+   p.bezierCurveTo(...at(m+.3*t,.2*t),...at(m+.2*t,0),...at(m+.5*t,0))}
+  p.lineTo(...at(L,0))};
+ edge(0,0,1,0,w,y?-low(x,y-1):0);
+ edge(w,0,0,1,h,x<c-1?right(x,y):0);
+ edge(w,h,-1,0,w,y<r-1?low(x,y):0);
+ edge(0,h,0,-1,h,x?-right(x-1,y):0);
+ p.closePath();return p;
+}
+function jigPiece(i){
+ const {c,w,h,t,pw,ph,img,dpr}=game.jv,e=document.createElement('canvas');
+ e.className='jp';e.dataset.i=i;e.width=Math.ceil(pw*dpr);e.height=Math.ceil(ph*dpr);
+ const x=e.getContext('2d'),p=jigPath(i);x.scale(dpr,dpr);x.translate(t,t);
+ x.save();x.clip(p);x.drawImage(img,-(i%c)*w,-(i/c|0)*h,img.width/dpr,img.height/dpr);x.restore();
+ x.lineJoin='round';x.strokeStyle='#1d244088';x.lineWidth=1.5;x.stroke(p);
+ return e;
+}
+/* two plain pieces (all sky, all sea) can look the same: then either one fits either place */
+function jigSame(a,b){
+ const px=i=>{const m=document.createElement('canvas');m.width=m.height=32;const x=m.getContext('2d',{willReadFrequently:true});x.drawImage(jigPiece(i),0,0,32,32);return x.getImageData(0,0,32,32).data};
+ const p=px(a),q=px(b);return p.every((v,n)=>Math.abs(v-q[n])<40);
+}
+function jigPlace(i){
+ const {c,w,h,t,pw,ph}=game.jv,e=jigPiece(i);e.classList.add('done');
+ Object.assign(e.style,{width:pw+'px',height:ph+'px',left:i%c*w-t+'px',top:(i/c|0)*h-t+'px'});$('#jboard').append(e);
+}
+function jigTray(){
+ const {pw,ph,sc}=game.jv,T=$('#jtray');T.innerHTML='';
+ game.jt.forEach(i=>{const s=document.createElement('div');if(i>=0){const e=jigPiece(i);e.style.width=pw*sc+'px';e.style.height=ph*sc+'px';s.append(e)}T.append(s)});
+}
+function jigCount(){
+ const n=game.jv.c*game.jv.r;$('#jcount').textContent=`${game.jg.done.length} of ${n} pieces`;$('#jmore').classList.toggle('hide',!game.jq.length);
+}
+function jigMore(){
+ if(game.lock||jdrag||!game.jv.img)return;
+ game.jq.push(...game.jt.filter(i=>i>=0));game.jt=game.jq.splice(0,JTRAY);jigTray();jigCount();
+}
+function jigDone(){game.lock=true;say('Hooray! You made the picture!');$('#jboard').classList.add('win');nextAfter(3000)}
+app.addEventListener('pointerdown',e=>{
+ const pc=e.target.closest('.jp:not(.done)');if(!pc||game.lock)return;
+ e.preventDefault();if(jdrag&&jdrag.pc.isConnected)return;
+ const b=pc.getBoundingClientRect(),{pw,ph}=game.jv;
+ /* the piece grows to its real size under the finger */
+ jdrag={pc,id:e.pointerId,dx:(e.clientX-b.left)/b.width*pw,dy:(e.clientY-b.top)/b.height*ph,small:[pc.style.width,pc.style.height]};
+ pc.setPointerCapture(e.pointerId);pc.classList.add('lift');
+ Object.assign(pc.style,{position:'fixed',zIndex:50,width:pw+'px',height:ph+'px',left:e.clientX-jdrag.dx+'px',top:e.clientY-jdrag.dy+'px'});
+});
+app.addEventListener('pointermove',e=>{if(!jdrag||e.pointerId!==jdrag.id)return;jdrag.pc.style.left=e.clientX-jdrag.dx+'px';jdrag.pc.style.top=e.clientY-jdrag.dy+'px'});
+const jigDrop=e=>{
+ if(!jdrag||e.pointerId!==jdrag.id)return;const {pc,small}=jdrag;jdrag=null;if(!pc.isConnected)return;
+ const {c,r,w,h}=game.jv;let i=+pc.dataset.i;const a=pc.getBoundingClientRect(),b=$('#jboard').getBoundingClientRect();
+ const x=a.left+a.width/2-b.left,y=a.top+a.height/2-b.top;
+ if(e.type==='pointerup'&&x>0&&y>0&&x<b.width&&y<b.height){
+  const o=(y/h|0)*c+(x/w|0);
+  if(o!==i&&!game.jg.done.includes(o)&&jigSame(i,o)){/* trade names with the twin, wherever it is waiting */
+   const twin=$(`#jtray [data-i="${o}"]`),swap=l=>l.map(v=>v===i?o:v===o?i:v);
+   game.jt=swap(game.jt);game.jq=swap(game.jq);if(twin)twin.dataset.i=i;pc.dataset.i=o;i=o}
+ }
+ const tx=(i%c+.5)*w,ty=((i/c|0)+.5)*h;
+ if(e.type==='pointerup'&&Math.abs(x-tx)<w*.6&&Math.abs(y-ty)<h*.6){
+  const j=game.jg,slot=game.jt.indexOf(i),nx=game.jq.length?game.jq.shift():-1;
+  j.done.push(i);save();jigPlace(i);
+  /* the next loose piece takes the empty place, so the others do not move */
+  game.jt[slot]=nx;const s=pc.parentNode;pc.remove();
+  if(nx>=0){const q=jigPiece(nx);[q.style.width,q.style.height]=small;s.append(q)}
+  $('#jboard').querySelectorAll('.jglow').forEach(g=>g.remove());jigCount();
+  if(j.done.length===c*r)jigDone();else say(pick(['Nice!','Yes!','Good fit!']));
+  return;
+ }
+ pc.classList.remove('lift');Object.assign(pc.style,{position:'',zIndex:'',left:'',top:'',width:small[0],height:small[1]});
+ if(e.type==='pointerup'&&x>0&&y>0&&x<b.width&&y<b.height){
+  game.jm[i]=(game.jm[i]||0)+1;
+  if(game.jm[i]%2)say('Try another spot.');
+  else{say('Look here.');const g=document.createElement('div');g.className='jglow';Object.assign(g.style,{left:i%c*w+'px',top:(i/c|0)*h+'px',width:w+'px',height:h+'px'});$('#jboard').append(g);setTimeout(()=>g.remove(),2600)}
+ }
+};
+app.addEventListener('pointerup',jigDrop);app.addEventListener('pointercancel',jigDrop);
+/* full screen and turning the Chromebook change the room we have: lay the puzzle out again */
+addEventListener('resize',()=>{clearTimeout(jsize);jsize=setTimeout(()=>{if(view==='play'&&game&&game.id==='jig'&&!game.lock)jigScreen()},150)});
+
 /* ---------- spot the difference ---------- */
 /* levels: d = changes, tiny = how many tiny ones (r<=12), busy = extra clutter. Pre-K: 2-3 big changes only. */
 const DF_LV=[{d:4,tiny:0},{d:5,tiny:0},{d:6,tiny:2,busy:1},{d:7,tiny:3,busy:1}];
@@ -415,7 +565,8 @@ function diffClick(e,svg){
 /* ---------- rewards ---------- */
 function winScreen(){
  view='win';const k=K();
- for(const g of ['puz','maze','diff'])if(game.id===g){const sk=skill(k,g);if(sk.lvl<GAMES[g].max){sk.lvl++;toast(`Level ${sk.lvl}!`)}}
+ for(const g of ['puz','maze','diff','jig'])if(game.id===g){const sk=skill(k,g);if(sk.lvl<GAMES[g].max){sk.lvl++;toast(`Level ${sk.lvl}!`)}}
+ if(game.id==='jig'){k.stars+=k.jig.done.length/5;k.jig=null}
  const left=PLUSH.filter(p=>!k.plush.includes(p.id));
  const got=left.length?pick(left):null;
  if(got)k.plush.push(got.id);else k.stars+=5;
@@ -536,6 +687,7 @@ document.addEventListener('click',e=>{
  else if(act==='hearword')say(game.q.word);
  else if(act==='tile')tapTile(+t.dataset.i);
  else if(act==='mzd')mazeMove(t.dataset.d);
+ else if(act==='jmore')jigMore();
  else if(act==='mz')mazeTap(+t.dataset.i);
  else if(act==='untile'){if(!game.lock){game.typed.pop();spellScreen()}}
  else if(act==='saidit'){if(!game.lock){game.wrong=Math.max(game.wrong,1);right()}}
@@ -556,7 +708,7 @@ document.addEventListener('click',e=>{
  else if(act==='reset'){
   readForm();
   if(resetArm!==t.dataset.id){resetArm=t.dataset.id;save();parentScreen();const b=app.querySelector(`[data-act=reset][data-id=${t.dataset.id}]`);b.textContent='Tap again to erase stars, friends, stories and levels';return}
-  const k=S.kids.find(k=>k.id===t.dataset.id);Object.assign(k,{stars:0,plush:[],tickets:0,skills:{},books:[],sRead:0});resetArm=null;save();parentScreen(`${k.name}'s progress was reset.`);
+  const k=S.kids.find(k=>k.id===t.dataset.id);Object.assign(k,{stars:0,plush:[],tickets:0,skills:{},books:[],sRead:0,jig:null,jigSeen:[]});resetArm=null;save();parentScreen(`${k.name}'s progress was reset.`);
  }
  else if(act==='saveset'){readForm();save();pickScreen()}
  else if(act==='vtest'){readForm();save();say('Hi friend! Can you find the letter B? Yay, you did it, superstar!')}

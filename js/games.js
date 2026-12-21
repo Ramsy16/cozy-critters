@@ -283,7 +283,8 @@ const GAMES={
  story:{name:'Story Questions',max:3,gen:genStory},
  maze:{name:'Maze',max:4,maze:true},
  diff:{name:'Spot the Difference',max:4,diff:true},
+ jig:{name:'Jigsaw Puzzles',max:9,jigsaw:true},
  type:{name:'Key Quest',max:5,gen:genType}
 };
-const BIG_GAMES=['word','phon','sight','read','story','say','spell','type','math','fact','ten','coin','clock','pat','sci','rhy','diff'],LITTLE_GAMES=['let','rhy','puz','maze','cnt','shp','sci','diff'];
+const BIG_GAMES=['word','phon','sight','read','story','say','spell','type','math','fact','ten','coin','clock','pat','sci','rhy','diff','jig'],LITTLE_GAMES=['let','rhy','puz','maze','cnt','shp','sci','diff'];
 const MIN_GRADE={type:'2'};
