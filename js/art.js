@@ -14,38 +14,61 @@ const PLUSH=[
  {id:'unicorn',name:'Starla Unicorn',c:'#FBF7FF',a:'#FFD6F2',ears:'pointy',horn:1,mane:'#B59CFF'}
 ];
 const P=Object.fromEntries(PLUSH.map(p=>[p.id,p]));
+let PL_N=0;
+/* every shape is drawn twice: its flat color, then a soft light-to-shade layer, so toys look round and plush */
 function plushSVG(p){
- const {c,a}=p,d=p.d||c;
- const ears={
-  round:`<circle cx="29" cy="20" r="11" fill="${c}"/><circle cx="71" cy="20" r="11" fill="${c}"/><circle cx="29" cy="20" r="6" fill="${a}"/><circle cx="71" cy="20" r="6" fill="${a}"/>`,
-  long:`<ellipse cx="39" cy="12" rx="7" ry="19" fill="${c}"/><ellipse cx="61" cy="12" rx="7" ry="19" fill="${c}"/><ellipse cx="39" cy="14" rx="3.5" ry="13" fill="${a}"/><ellipse cx="61" cy="14" rx="3.5" ry="13" fill="${a}"/>`,
-  pointy:`<path d="M27 32L31 5 48 20Z" fill="${c}"/><path d="M73 32L69 5 52 20Z" fill="${c}"/><path d="M31 25L33 12 41 20Z" fill="${a}"/><path d="M69 25L67 12 59 20Z" fill="${a}"/>`,
-  big:`<circle cx="22" cy="40" r="18" fill="${c}"/><circle cx="78" cy="40" r="18" fill="${c}"/><circle cx="22" cy="40" r="11" fill="${a}"/><circle cx="78" cy="40" r="11" fill="${a}"/>`,
-  tuft:`<path d="M30 26L27 7 43 18Z" fill="${c}"/><path d="M70 26L73 7 57 18Z" fill="${c}"/>`,
-  frog:`<circle cx="36" cy="20" r="12" fill="${c}"/><circle cx="64" cy="20" r="12" fill="${c}"/>`,
-  floppy:'',none:''}[p.ears];
- const front=p.ears==='floppy'?`<ellipse cx="27" cy="40" rx="8" ry="17" transform="rotate(18 27 40)" fill="${d}"/><ellipse cx="73" cy="40" rx="8" ry="17" transform="rotate(-18 73 40)" fill="${d}"/>`:'';
- const mane=p.mane&&!p.horn?`<circle cx="50" cy="40" r="32" fill="${p.mane}"/>`:'';
- const horn=p.horn?`<path d="M45 19L50 -2 55 19Z" fill="#FFC93C"/><path d="M47 13h6M48 7h4" stroke="#E0A21B" stroke-width="1.5"/><path d="M50 18c-14 0-20 10-22 22 6-6 10-8 14-8" fill="${p.mane}"/>`:'';
- let eyes=`<circle cx="41" cy="38" r="3.4" fill="#2b2230"/><circle cx="59" cy="38" r="3.4" fill="#2b2230"/><circle cx="42.2" cy="36.8" r="1.1" fill="#fff"/><circle cx="60.2" cy="36.8" r="1.1" fill="#fff"/>`;
- let face=`<ellipse cx="50" cy="48" rx="9.5" ry="7" fill="${a}"/><ellipse cx="50" cy="45.5" rx="3.4" ry="2.5" fill="#3b2a20"/><path d="M46.5 50q3.5 3 7 0" stroke="#3b2a20" stroke-width="1.4" fill="none" stroke-linecap="round"/>`;
- if(p.face==='pig')face=`<ellipse cx="50" cy="47" rx="9" ry="6.5" fill="#F27C98"/><ellipse cx="46.5" cy="47" rx="1.8" ry="2.6" fill="#a83c58"/><ellipse cx="53.5" cy="47" rx="1.8" ry="2.6" fill="#a83c58"/>`;
- if(p.face==='beak'){face=`<path d="M45 45h10l-5 6z" fill="#FF9F2E"/>`;eyes=`<ellipse cx="50" cy="42" rx="18" ry="15" fill="${a}"/>`+eyes}
- if(p.face==='owl'){eyes=`<circle cx="40" cy="38" r="9" fill="${a}"/><circle cx="60" cy="38" r="9" fill="${a}"/><circle cx="40" cy="38" r="4.2" fill="#2b2230"/><circle cx="60" cy="38" r="4.2" fill="#2b2230"/><circle cx="41.4" cy="36.6" r="1.3" fill="#fff"/><circle cx="61.4" cy="36.6" r="1.3" fill="#fff"/>`;face=`<path d="M46 46h8l-4 6z" fill="#FF9F2E"/>`}
- if(p.face==='frog'){eyes=`<circle cx="36" cy="20" r="7" fill="#fff"/><circle cx="64" cy="20" r="7" fill="#fff"/><circle cx="37" cy="21" r="3.6" fill="#2b2230"/><circle cx="63" cy="21" r="3.6" fill="#2b2230"/>`;face=`<path d="M38 46q12 9 24 0" stroke="#2f6b1f" stroke-width="2.4" fill="none" stroke-linecap="round"/>`}
- if(p.face==='trunk')face=`<path d="M45 44q0 18 -6 22q-3 3 1 4q9-2 11-12q1-6 4-14z" fill="${c}" stroke="#8c9bbb" stroke-width="1"/>`;
- const cheeks=p.face==='frog'||p.face==='owl'?'':`<circle cx="33" cy="47" r="4" fill="#FF8FA3" opacity=".45"/><circle cx="67" cy="47" r="4" fill="#FF8FA3" opacity=".45"/>`;
- return `<svg viewBox="0 -4 100 114" aria-hidden="true">
- <ellipse cx="50" cy="108" rx="28" ry="4" fill="#0002"/>
- <ellipse cx="22" cy="78" rx="8" ry="12" transform="rotate(30 22 78)" fill="${c}"/><ellipse cx="78" cy="78" rx="8" ry="12" transform="rotate(-30 78 78)" fill="${c}"/>
- <ellipse cx="50" cy="82" rx="26" ry="24" fill="${c}"/>
- <ellipse cx="50" cy="85" rx="15" ry="14" fill="${a}"/>
- <path d="M50 73v24" stroke="${c}" stroke-width="1.2" stroke-dasharray="2 2" opacity=".7"/>
- <ellipse cx="35" cy="102" rx="10" ry="7" fill="${c}"/><ellipse cx="65" cy="102" rx="10" ry="7" fill="${c}"/>
- <ellipse cx="35" cy="103" rx="5.5" ry="4" fill="${a}"/><ellipse cx="65" cy="103" rx="5.5" ry="4" fill="${a}"/>
- ${mane}${ears}
- <circle cx="50" cy="40" r="24" fill="${c}"/>
- ${horn}${front}${eyes}${cheeks}${face}
+ const {c,a}=p,d=p.d||c,id='pl'+(++PL_N),INK='#33231F';
+ const el=(t,f)=>`<${t} fill="${f}"/><${t} fill="url(#${id})"/>`;
+ const E=(x,y,rx,ry,f=c,r=0)=>el(`ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}"${r?` transform="rotate(${r} ${x} ${y})"`:''}`,f);
+ const D=(q,f=c)=>el(`path d="${q}"`,f);
+ const mir=s=>`<g transform="translate(100 0) scale(-1 1)">${s}</g>`,both=s=>s+mir(s);
+ const ln=(q,k,w,o=1)=>`<path d="${q}" stroke="${k}" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="${o}"/>`;
+ const frog=p.face==='frog',owl=p.face==='owl',bird=p.face==='beak';
+ const ears=both({
+  round:E(28,18,10.5,10.5)+E(28.5,19,6,6,a),
+  long:E(38,14,7,17,c,-8)+E(38,15.5,3.6,12,a,-8),
+  pointy:D('M25 33C22 20 23 8 27 5C32 4 41 12 45 19Z')+D('M28.5 26C27 18 27.5 12.5 29 11.500C32 11.5 36.5 16 39 20Z',a),
+  big:E(20,36,16.5,18,c,-10)+E(20.5,37,10.5,12,a,-10),
+  tuft:D('M26 30C22 18 23 8 26 4C32 7 40 11 45 18Z'),
+  frog:E(34,17,11.5,11.5),floppy:'',none:''}[p.ears]);
+ const front=p.ears==='floppy'?both(D('M31 20C20 20 13 34 16 48C18 57 27 57 29 48C31 40 35 32 37 24Z',d)):'';
+ const mane=p.mane&&!p.horn?`${Array.from({length:12},(_,i)=>{const t=i*Math.PI/6;return E(+(50+27*Math.cos(t)).toFixed(1),+(39+26*Math.sin(t)).toFixed(1),9.5,9.5,p.mane)}).join('')}`:'';
+ const back=p.horn?D('M66 16C88 18 92 40 86 54C83 64 90 70 86 78C76 78 70 66 72 54Z',p.mane)+ln('M76 26C86 36 82 48 79 58','#FF9CCB',3)+ln('M71 28C79 38 76 50 76 62','#8FE0F5',2.6):'';
+ const horn=p.horn?`<path d="M44.5 19C46 10 48 2 50 -2C52 2 54 10 55.5 19Q50 21 44.5 19Z" fill="#FFCB45"/>`+ln('M46 14.500L54 12M47.2 9L52.8 7','#E3A01F',1.4)+D('M50 16C40 12 28 18 26 32C32 28 36 30 40 24C42 28 47 26 50 16Z',p.mane)+ln('M45 19C38 18 33 22 30 27','#FF9CCB',2.2):'';
+ /* tails sit behind the body */
+ const tail={fox:D('M70 92C88 96 98 84 94 68C92 60 84 60 82 68C80 78 74 82 68 82Z')+D('M94 68C92 60 84 60 82 68Q86 71 88 69Q91 72 94 68Z',a),
+  cat:ln('M72 94C90 96 94 82 88 72',c,6.5),dog:ln('M73 92C86 90 90 82 88 75',d,6.5),
+  lion:ln('M72 94C88 96 92 86 89 78',c,4.5)+E(89,75,5.5,6.5,p.mane),bunny:E(76,92,8,8,'#fff'),pig:ln('M74 88C82 90 86 84 82 82C78 82 80 90 88 86',c,2.8)}[p.id]||'';
+ let eyes=both(`<ellipse cx="39.5" cy="39.5" rx="4.5" ry="5.2" fill="${INK}"/><ellipse cx="39.5" cy="42.3" rx="2.6" ry="1.5" fill="#fff" opacity=".22"/>`)+[0,21].map(x=>`<circle cx="${41+x}" cy="37.5" r="1.7" fill="#fff"/><circle cx="${38+x}" cy="41.3" r=".8" fill="#fff"/>`).join('');
+ let face=E(50,49,10.5,7.5,a)+`<path d="M46 45.500Q46.5 43 50 43Q53.5 43 54 45.500Q53 48.5 50 48.800Q47 48.5 46 45.500Z" fill="${INK}"/><ellipse cx="48.8" cy="44.7" rx="1.3" ry=".7" fill="#fff" opacity=".7"/>`+ln('M50 48.800V50.500M45.8 50.200Q47.8 53 50 50.500Q52.2 53 54.2 50.2',INK,1.3);
+ if(p.id==='bunny')face=E(50,49,9,6.5,a)+`<path d="M47 45.500Q50 43.5 53 45.500Q52 48.3 50 48.500Q48 48.3 47 45.500Z" fill="#E8638A"/><rect x="48" y="50.5" width="4" height="3.6" rx="1.2" fill="#fff"/>`+ln('M50 48.500V50.300M46 50Q48 52.3 50 50.300Q52 52.3 54 50',INK,1.2);
+ if(p.id==='cat'||p.id==='fox')face+=both(ln(`M30 47L20 45.500M30 50L20.5 51.5`,p.id==='cat'?'#6D7885':'#A85A1E',1,.7));
+ if(p.id==='fox')face=both(D('M50 58C38 62 25 56 24 45C32 42 42 46 50 54Z',a))+face;
+ if(p.id==='unicorn')face=E(50,50,11,7.5,a)+both(`<ellipse cx="46" cy="48.5" rx="1.1" ry="1.5" fill="#C76BA6"/>`)+ln('M46 53Q50 55.8 54 53','#B65593',1.3);
+ if(p.face==='pig')face=E(50,48,9.5,7,'#F78DA7')+both(`<ellipse cx="46.5" cy="47.8" rx="1.8" ry="2.6" fill="#B4476A"/>`)+ln('M45.5 57Q50 60 54.5 57','#B4476A',1.4);
+ if(bird){face=`<path d="M44.5 46.500Q50 43 55.5 46.500Q53 52.5 50 53Q47 52.5 44.5 46.500Z" fill="#FFA83A"/>`+ln('M45.5 47.500Q50 49.5 54.5 47.5','#DB7A12',1.1);eyes=`<path d="M50 32C44 23 28 26 27 41C27 54 40 60 50 60C60 60 73 54 73 41C72 26 56 23 50 32Z" fill="${a}"/>`+eyes}
+ if(owl){eyes=both(E(39,38,10.5,10.5,a)+`<circle cx="40" cy="38.5" r="6" fill="#FFC94A"/><circle cx="40" cy="38.5" r="4.2" fill="${INK}"/>`)+[0,20].map(x=>`<circle cx="${41.6+x}" cy="36.6" r="1.6" fill="#fff"/>`).join('');face=`<path d="M46.5 45Q50 43 53.5 45Q52 51 50 52Q48 51 46.5 45Z" fill="#FFA83A"/>`}
+ if(frog){eyes=both(`<circle cx="34.5" cy="17" r="7.8" fill="#fff"/><circle cx="35.5" cy="18" r="5" fill="${INK}"/>`)+[0,30].map(x=>`<circle cx="${36.8+x}" cy="15.8" r="1.7" fill="#fff"/>`).join('');face=ln('M36 43Q50 56 64 43','#2F6B1F',2.2)+both('<circle cx="47.5" cy="37" r="1" fill="#2F6B1F"/>')}
+ if(p.face==='trunk')face=ln('M54 55.5Q59.5 57.5 62 53',INK,1.3)+D('M44.5 44C44 54 42 60 40 63C37 67 42 71 46 68C52 64 54 54 55.5 44Q50 40 44.5 44Z')+ln('M46 51Q50 53 53.5 51M45 56.500Q48.5 58.5 52 56.5','#8494BC',1.1);
+ const cheeks=owl?'':both(`<ellipse cx="${frog?30:31.5}" cy="${frog?42:47.5}" rx="4.2" ry="3" fill="#FF6F8F" opacity=".38"/>`);
+ const bow=(x,y,k,k2,z=1)=>`<g transform="translate(${x} ${y}) scale(${z})"><path d="M0 0C-5-8-13-7-12 0C-13 7-5 8 0 0C5 8 13 7 12 0C13-7 5-8 0 0Z" fill="${k}"/><circle r="3.2" fill="${k2}"/></g>`;
+ const collar=(k,t)=>ln('M34 62Q50 70 66 62',k,4)+`<circle cx="50" cy="69" r="3.6" fill="${t}"/>`;
+ /* one small thing of its own for each friend */
+ const extra={bear:bow(50,65,'#F0574F','#C93A3A'),pig:bow(68,17,'#8E6BF2','#6A46D6',.8),cat:collar('#FF7FAE','#FFCB45'),dog:collar('#3D8BFD','#FFCB45'),
+  bunny:`<g transform="translate(66 21)">${[0,72,144,216,288].map(r=>`<circle cx="0" cy="-3.6" r="3" fill="#fff" transform="rotate(${r})"/>`).join('')}<circle r="2.3" fill="#FFCB45"/></g>`,
+  penguin:ln('M31 62Q50 71 69 62','#F0574F',6)+ln('M62 66L65 78','#F0574F',6)+ln('M38 65.500l1-3M50 68l0-3M61 66l-1-3','#FFD9D2',1.4),
+  elephant:`<path d="M50 90C40 83 40 75 45 75Q48.5 75 50 78.500Q51.5 75 55 75C60 75 60 83 50 90Z" fill="#FF8FB4"/>`,
+  owl:ln('M41 78q3 3.5 6 0q3 3.5 6 0q3 3.5 6 0M44 85q3 3.5 6 0q3 3.5 6 0M47 92q3 3.5 6 0','#C99A5B',1.4),
+  frog:bow(50,65,'#FFCB45','#EFA21E',.8),unicorn:`<path transform="translate(50 84) scale(.6)" d="M0-10Q2.5-3 9-3Q5 2 6 9Q0 5.5-6 9Q-5 2-9-3Q-2.5-3 0-10Z" fill="#FFCB45"/>`}[p.id]||'';
+ const foot=bird||owl?both(E(38,103,10,5,'#FFA83A')):both(E(34,100,10.5,8)+E(34,101,5.2,4.2,a)+[29,34,39].map(x=>`<circle cx="${x}" cy="${x===34?94.6:95.8}" r="1.5" fill="${a}"/>`).join(''));
+ return `<svg viewBox="0 -4 100 114" aria-hidden="true"><defs><radialGradient id="${id}" cx=".38" cy=".25" r=".85"><stop offset="0" stop-color="#fff" stop-opacity=".42"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#3A1530" stop-opacity=".2"/></radialGradient></defs>
+ <ellipse cx="50" cy="107" rx="30" ry="3" fill="#0002"/>${tail}${back}
+ ${D('M50 58C33 58 24 74 25 88C26 101 37 105 50 105C63 105 74 101 75 88C76 74 67 58 50 58Z')}
+ ${E(50,86,16,16,a)}
+ ${both(bird?D('M30 64C20 70 15 82 17 92C24 92 31 82 33 72Z'):E(24.5,76,7,12,c,28))}
+ ${foot}${mane}${ears}
+ ${D('M50 14C32 14 22 27 22 41C22 55 34 63 50 63C66 63 78 55 78 41C78 27 68 14 50 14Z')}
+ ${horn}${front}${eyes}${cheeks}${face}${extra}
  </svg>`;
 }
 const STAR=`<svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21l1.5-7L2 9.3l7-.8z" fill="#FFC93C" stroke="#E0A21B" stroke-width="1.2" stroke-linejoin="round"/></svg>`;

@@ -88,9 +88,25 @@ const gname=id=>id==='sci'&&kid&&!reader(K())?'Little Explorers':GAMES[id].name;
 const skill=(k,g)=>k.skills[g]||(k.skills[g]={lvl:Math.min(GAMES[g].max,(START[k.grade]||{})[g]||(START[k.grade]||GAMES[g].jigsaw?1:GAMES[g].max)),run:0});
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),2200)}
 
-function world(g){const d=$('#deco');if(document.body.dataset.world===(g||''))return;document.body.dataset.world=g||'';
+/* rolling scenery behind every screen, one for each guide */
+const LAND=(()=>{
+ const hill=(d,f)=>`<path d="${d}" fill="${f}"/>`;
+ const back='M0 150C160 60 330 70 520 130C700 186 860 60 1060 84C1230 104 1330 150 1440 110V320H0Z',mid='M0 210C220 130 420 170 640 206C880 246 1080 150 1440 200V320H0Z',front='M0 268C260 220 520 250 760 268C1020 288 1220 236 1440 262V320H0Z';
+ const tree=(x,y,s,a,b)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-4 0Q-2-20-3-34H3Q2-20 4 0Z" fill="#9C6B45"/><path d="M0-92C18-92 26-78 24-68C36-60 32-40 18-38C8-30-8-30-18-38C-32-40-36-60-24-68C-26-78-18-92 0-92Z" fill="${a}"/><path d="M-12-78C-4-86 6-84 8-76C2-72-8-70-12-78Z" fill="${b}"/></g>`;
+ const pine=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-4 4H4V-10H-4Z" fill="#8C86C9"/><path d="M0-96C10-76 18-66 26-58Q22-54 16-54C24-40 32-32 38-26Q0-8-38-26C-32-32-24-40-16-54Q-22-54-26-58C-18-66-10-76 0-96Z" fill="#A9C6F5"/><path d="M0-96C10-76 18-66 26-58Q10-60 0-70Q-10-60-26-58C-18-66-10-76 0-96Z" fill="#fff"/></g>`;
+ const bloom=(x,y,c)=>`<g transform="translate(${x} ${y})" fill="${c}">${[0,72,144,216,288].map(a=>`<circle cy="-5" r="4.5" transform="rotate(${a})"/>`).join('')}<circle r="3.5" fill="#FFF3B0"/></g>`;
+ const cloud=(x,y,s,o)=>`<svg class="cloud" style="left:${x}%;top:${y}%;width:${s}px;opacity:${o}" viewBox="0 0 200 90" aria-hidden="true"><path d="M36 84C10 84 4 52 32 48C32 22 66 14 80 32C94 2 142 8 144 42C172 34 192 50 188 68C186 80 176 84 164 84Z" fill="var(--cloud)"/></svg>`;
+ const land=body=>`<svg class="land" viewBox="0 0 1440 320" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${body}</svg>`;
+ const meadow=hill(back,'var(--h1)')+tree(180,120,.8,'var(--t1)','var(--t2)')+tree(1290,136,1,'var(--t1)','var(--t2)')+tree(1210,128,.7,'var(--t1)','var(--t2)')+hill(mid,'var(--h2)')+hill(front,'var(--h3)')+[[90,286,'#fff'],[330,276,'#FFD1E3'],[560,290,'#fff'],[930,300,'#FFD1E3'],[1130,280,'#fff'],[1360,286,'#FFD1E3']].map(f=>bloom(...f)).join('');
+ const clouds=x=>cloud(x,17,170,.9)+cloud(80,11,220,.85)+cloud(30,2,120,.6);
+ return {'':clouds(3)+land(meadow),biscuit:clouds(56)+land(meadow),
+  neve:cloud(56,17,170,.45)+cloud(80,12,220,.45)+land(hill(back,'#C9D3FB')+pine(150,120,.9)+pine(230,122,.65)+pine(1250,130,1)+pine(1340,140,.7)+hill(mid,'#E2E8FF')+hill(front,'#F7F9FF')),
+  luma:land(hill('M0 200C90 196 90 120 170 120S250 196 330 190C400 186 400 90 480 90S560 190 640 186C720 184 730 130 800 130S880 190 960 186C1040 182 1040 84 1120 84S1200 186 1280 184C1350 180 1360 140 1440 140V320H0Z','#4A2C86')
+   +[[170,150],[190,172],[150,176],[480,124],[462,150],[498,156],[800,160],[1120,118],[1100,146],[1138,150],[1400,170]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="5" fill="#FFE08A" opacity=".85"/>`).join('')+hill(mid,'#5A3699')+hill(front,'#3A2470'))};
+})();
+function world(g){const d=$('#deco');if(document.body.dataset.world===(g||'')&&d.firstChild)return;document.body.dataset.world=g||'';
  const n=g==='neve'?'flake':g==='luma'?'spark':'';
- d.innerHTML=n?Array.from({length:14},(_,i)=>`<i class="${n}" style="left:${(i*37+11)%100}%;top:${(i*53+7)%78}%;transform:scale(${.6+(i%4)*.25})"></i>`).join(''):'';}
+ d.innerHTML=(LAND[g||'']||LAND[''])+(n?Array.from({length:14},(_,i)=>`<i class="${n}" style="left:${(i*37+11)%100}%;top:${(i*53+7)%78}%;transform:scale(${.6+(i%4)*.25})"></i>`).join(''):'');}
 function buddy(text,show=true){const b=$('#buddy');if(!kid||!show){b.classList.add('hide');return}
  b.classList.remove('hide');const gd=K().guide;if(b.dataset.g!==gd){b.dataset.g=gd;b.querySelector('.art').innerHTML=GUIDE[gd].svg}const t=b.querySelector('.bub');t.textContent=text||'';t.classList.toggle('hide',!text);
  b.classList.remove('hop');void b.offsetWidth;b.classList.add('hop')}

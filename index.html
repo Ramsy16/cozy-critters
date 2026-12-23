@@ -11,11 +11,11 @@
 <link rel="preload" href="fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face{font-family:Fredoka;src:url(fonts/fredoka.woff2) format("woff2");font-weight:300 700;font-display:swap}
-:root{color-scheme:light dark;--sky:light-dark(#5EC8F2,#16234a);--grass:light-dark(#7BC74D,#2c5e34);--card:light-dark(#ffffff,#24345e);--ink:light-dark(#1d2440,#f3f5ff);--soft:light-dark(#5b6585,#b9c2e6);--sun:#FFC93C;--coral:#FF6F61;--wood:light-dark(#C98B55,#8a5a33);--woodd:light-dark(#9c6236,#5e3b1f)}
+:root{color-scheme:light dark;--cloud:light-dark(#fff,#4d62a0);--sky2:light-dark(#CDEFFF,#2b3f78);--h1:light-dark(#A9DE86,#2a5a49);--h2:light-dark(#8AD067,#23503a);--h3:light-dark(#6FBF4E,#1c4430);--t1:light-dark(#5DB163,#1f4d3c);--t2:light-dark(#8FD48A,#2f6a50);--sky:light-dark(#5EC8F2,#16234a);--card:light-dark(#ffffff,#24345e);--ink:light-dark(#1d2440,#f3f5ff);--soft:light-dark(#5b6585,#b9c2e6);--sun:#FFC93C;--coral:#FF6F61;--wood:light-dark(#C98B55,#8a5a33);--woodd:light-dark(#9c6236,#5e3b1f)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;color:var(--ink);font:600 18px/1.4 Fredoka,"Baloo 2","Comic Sans MS",system-ui,sans-serif;background:linear-gradient(var(--sky) 80%,var(--grass) 80%) fixed;overflow-x:clip;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;color:var(--ink);font:600 18px/1.4 Fredoka,"Baloo 2","Comic Sans MS",system-ui,sans-serif;background:linear-gradient(var(--sky),var(--sky2)) fixed;overflow-x:clip;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid var(--sun);outline-offset:3px}
 .bar{display:flex;align-items:center;gap:12px;padding:12px 16px;max-width:1240px;margin:auto}
@@ -171,14 +171,22 @@ input,select{width:100%;accent-color:var(--coral);font:inherit;font-size:18px;pa
 </style>
 <style>
 /* worlds */
-body[data-world=neve]{background:linear-gradient(#78ACEF,#B6A6F4 80%,#F2F6FF 80%) fixed}
-body[data-world=luma]{background:linear-gradient(#24194F,#6E2A86 80%,#33205E 80%) fixed}
-body[data-world=biscuit]{background:linear-gradient(#FFCB6B,#FF9F6B 80%,#7BC74D 80%) fixed}
+body[data-world=neve]{background:linear-gradient(#78ACEF,#B6A6F4) fixed}
+body[data-world=luma]{background:linear-gradient(#24194F,#7A2F92) fixed}
+body[data-world=biscuit]{background:linear-gradient(#FFA765,#FFE3A6) fixed}
 #deco{position:fixed;inset:0;pointer-events:none;z-index:0}
 #deco i{position:absolute;width:26px;height:26px}
 #deco .flake{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-10 -10 20 20'%3E%3Cg stroke='white' stroke-width='1.6' stroke-linecap='round' fill='none'%3E%3Cpath d='M0-9V9M-7.8-4.5 7.8 4.5M-7.8 4.5 7.8-4.5M-2-7 0-5 2-7M-2 7 0 5 2 7'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat;opacity:.8}
 #deco .spark{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-10 -10 20 20'%3E%3Cpath d='M0-10Q1.5-1.5 10 0Q1.5 1.5 0 10Q-1.5 1.5-10 0Q-1.5-1.5 0-10Z' fill='%23FFE66D'/%3E%3C/svg%3E") center/contain no-repeat;opacity:.85}
+#deco .land{position:absolute;left:0;bottom:0;width:100%;height:max(34vh,200px)}
+#deco .cloud{position:absolute;height:auto}
 .bar,main{position:relative;z-index:1}
+/* softer cards and tiles */
+.tile{border-radius:44px;overflow:hidden;isolation:isolate;box-shadow:0 8px 0 #0002,0 16px 26px #1d244026,inset 0 3px 0 #ffffff59}
+.tile::before{content:"";position:absolute;z-index:-1;inset:0;background:radial-gradient(circle at 92% 104%,#ffffff2e 0 38%,transparent 38.5%),radial-gradient(circle at 104% 74%,#ffffff1f 0 30%,transparent 30.5%),linear-gradient(160deg,#ffffff40,transparent 48%)}
+.opt{border-radius:40px;box-shadow:0 8px 0 #0003,inset 0 3px 0 #ffffff59}.opt.card{border-radius:34px}
+.kid{border-radius:52px;box-shadow:0 9px 0 #0002,0 20px 34px #1d244033}
+.stage,.shelf,.page{border-radius:48px;box-shadow:0 9px 0 #0002,0 20px 34px #1d244026}
 /* picker */
 .kid{padding:0 0 22px;overflow:hidden}
 .kart{display:block;height:260px;padding:10px 0 0;background:linear-gradient(#FFCB6B,#FF9F6B)}
